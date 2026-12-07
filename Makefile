@@ -38,3 +38,24 @@ lab03-setup: lab02-setup
 lab03-test:
 	bash -n infra/cli/lab03.sh
 	PYTHONPATH=simulator/src "$(VENV_PYTHON)" -m pytest tests/test_lab03_mqtt.py tests/test_lab03.py
+
+.PHONY: lab04-setup lab04-test
+
+lab04-setup: lab03-setup
+
+lab04-test:
+	PYTHONPATH=simulator/src "$(VENV_PYTHON)" -m pytest tests/test_lab04.py
+
+.PHONY: lab05-setup lab05-test
+
+lab05-setup: lab02-setup
+
+lab05-test:
+	"$(VENV_PYTHON)" -m pytest tests/test_lab05.py
+
+.PHONY: lab06-setup lab06-test
+
+lab06-setup: lab05-setup
+
+lab06-test:
+	"$(VENV_PYTHON)" -m pytest tests/test_lab06.py

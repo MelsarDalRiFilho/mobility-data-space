@@ -1,15 +1,15 @@
 # Progresso
 
-**Registro de 6 de dezembro de 2026.** LABs 01 a 03 concluídos. O bucket do LAB 01 e o broker do LAB 03 foram validados em `us-east-2`. O simulador do LAB 02 foi executado localmente com 100 veículos.
+**Registro de 7 de dezembro de 2026.** LABs 01 a 06 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256 e o catálogo Bronze no AWS Glue. O simulador do LAB 02 foi executado localmente com 100 veículos.
 
 | Laboratório | Estado |
 | --- | --- |
 | 01 · Ambiente e infraestrutura | Concluído. Provisionado e validado em `us-east-2` |
 | 02 · Simulador de veículos | Concluído. Implementado e validado localmente |
 | 03 · AWS IoT Core | Concluído. Provisionado e validado em `us-east-2` |
-| 04 · Amazon Data Firehose | Planejado |
-| 05 · Data Lake Bronze | Planejado |
-| 06 · Glue Data Catalog e Crawlers | Planejado |
+| 04 · Amazon Data Firehose | Concluído. Provisionado e validado em `us-east-2` |
+| 05 · Data Lake Bronze | Concluído. Provisionado e validado em `us-east-2` |
+| 06 · Glue Data Catalog e Crawlers | Concluído. Provisionado e validado em `us-east-2` |
 | 07 · Amazon Athena | Planejado |
 | 08 · Glue ETL e Silver | Planejado |
 | 09 · Gold e indicadores | Planejado |
@@ -38,7 +38,7 @@ A comparação com a especificação confirmou os objetivos e critérios dos 12 
 
 - O plano sugere Ubuntu 24.04 LTS, e o ambiente inspecionado é 22.04.5. O LAB 01 propõe validar os dois ambientes conforme disponibilidade e manter os pré-requisitos explícitos. A versão de Python e Java exigida pelos laboratórios de Spark será verificada com o runtime Glue selecionado.
 - O operador escolheu `us-east-2` como região do projeto. O perfil `mobility-lab` e o modelo de configuração agora apontam para Ohio.
-- Bronze recebe registros com identidade observada no tópico e distingue o tempo de chegada do Firehose do tempo do evento. A preservação de bytes está pendente de decisão no LAB 04.
+- Bronze recebe registros com identidade observada no tópico e distingue o tempo de chegada do Firehose do tempo do evento. O LAB 04 confirmou a preservação semântica dos campos do payload. A serialização pode mudar durante o processamento.
 - Os caminhos por família Bronze precisam de roteamento explícito. A proposta começa com telemetria e amplia conforme os datasets entram no fluxo.
 - O LAB 01 usa a biblioteca padrão do Python e simula respostas AWS nos testes. O LAB 02 usa JSON Schema Draft 2020-12 para validar payloads e pytest para testar o simulador e a CLI.
 
@@ -72,7 +72,7 @@ O bucket e o objeto continuam disponíveis. A estimativa do teste em Ohio é inf
 
 ## Pendências
 
-Registrar a cobrança efetiva dos LABs 01 e 03 quando estiver disponível. A limpeza dos recursos e a abertura do LAB 04 dependem de autorizações específicas.
+Registrar a cobrança efetiva dos LABs 01, 03, 04, 05 e 06 quando estiver disponível. A remoção de recursos e a abertura do LAB 07 dependem de autorização específica.
 
 ## Evidências do LAB 03
 
@@ -88,3 +88,48 @@ Registrar a cobrança efetiva dos LABs 01 e 03 quando estiver disponível. A lim
 Um teste adicional em loopback, com CA de teste e um serviço MQTT de bancada, confirmou troca mTLS, MQTT 5, recebimento QoS 1 e interpretação de `PUBACK 0x87`. A primeira tentativa na AWS falhou na resolução DNS do endpoint ATS antes de qualquer sessão MQTT. Depois de confirmar que o nome resolvia, a segunda tentativa foi bem-sucedida com os mesmos recursos.
 
 O custo local foi US$ 0. A estimativa em Ohio foi confirmada pelo catálogo regional, com subtotal de US$ 0,000637 nas premissas de bancada. A cobrança efetiva continua pendente de conferência. [Custos e segurança](AWS_COST_SECURITY.md#estimativa-lab-03)
+
+## Evidências do LAB 04
+
+| Estado | Evidência |
+| --- | --- |
+| Planejado | Escopo, contrato Bronze, critérios, custos e limpeza definidos no [roteiro do LAB 04](labs/LAB_04.md). Implementação local e alterações do laboratório na AWS aprovadas. |
+| Implementado localmente | Plano AWS CLI, dois papéis IAM, stream Direct PUT, regra IoT, GZIP, ação de erro, observabilidade e reconciliação por `event_id`. |
+| Testado localmente | `make lab04-test lab01-test lab02-test lab03-test` aprovou 57 casos, incluindo dez do LAB 04. `pip check` e as verificações de whitespace passaram. |
+| Provisionado na AWS | O STS confirmou a conta esperada com sessão temporária. Foram conferidos o bucket protegido, o endpoint ATS e os dois certificados ativos do LAB 03. O stream Direct PUT ficou `ACTIVE` com GZIP e buffering de 1 MiB/60 s. A regra IoT foi criada desativada, com delimitador LF e ação de erro. |
+| Validado na AWS | O broker confirmou oito publicações. O S3 recebeu sete registros de telemetria em um objeto GZIP de 736 bytes com SSE-S3. Seis IDs únicos e uma duplicata intencional foram reconciliados por conteúdo e tópico, sem registros faltantes ou adicionais. A mensagem em `events` ficou fora do objeto. A latência observada entre publicação e gravação ficou entre 58,3 e 60,4 segundos. O CloudWatch registrou sete entradas e uma entrega bem-sucedida ao S3. |
+| Concluído | `provision` e `verify` retornaram código 0. A desativação da regra foi confirmada. Os recursos dos LABs 01 e 03 foram preservados. As evidências ficam em `.certificates/lab04/`, fora do Git. |
+
+A consulta de `DestinationDelivery` retornou zero eventos e os dois prefixos de erro estavam vazios. A configuração da ação de erro foi conferida sem induzir falha no ensaio. O custo estimado é inferior a US$ 0,01. A cobrança efetiva ainda está pendente. [Premissas de custo](AWS_COST_SECURITY.md#estimativa-lab-04)
+
+A primeira checagem de colisão recebeu `UnauthorizedException` de `GetTopicRule` ao consultar o nome planejado. `ListTopicRules` confirmou que o nome estava disponível e a configuração da regra foi lida após a criação.
+
+## Evidências do LAB 05
+
+| Estado | Evidência |
+| --- | --- |
+| Planejado | Escopo, contrato v1, retenção e critérios aprovados. [Roteiro do LAB 05](labs/LAB_05.md) · [ADR 0003](decisions/0003-bronze-batch-and-replay.md) |
+| Implementado localmente | Preparação de lote com três cadastros CSV e feed sintético GTFS Schedule, manifesto SHA-256, gravação condicional, verificação e releitura de objetos S3 e configuração de lifecycle com comparação antes e depois. |
+| Testado localmente | `make lab05-setup` e `pip check` concluídos. O teste com o inventário do LAB 04 preparou cinco entradas, com sete registros brutos de telemetria. Os sete testes locais do LAB 05 e os 57 dos laboratórios anteriores passaram. |
+| Provisionado na AWS | O STS confirmou a conta esperada com sessão temporária. Quatro arquivos e um manifesto, somando 3.467 bytes, foram gravados com SSE-S3 no bucket do LAB 01. O bucket recebeu uma regra de expiração de 30 dias desativada para `lab-tests/05/`. A consulta anterior retornou ausência de configuração. |
+| Validado na AWS | A releitura verificou tamanho e SHA-256 do manifesto e dos cinco objetos referenciados. Foram conferidas duas linhas de cada cadastro, duas viagens GTFS e sete registros de telemetria com seis IDs únicos e uma duplicata. O retry da publicação passou e a releitura de lifecycle confirmou uma única regra desativada. |
+| Concluído | Os comandos `publish`, `replay` e `lifecycle` retornaram código 0. O manifesto, os resultados e os snapshots de lifecycle ficam em `.certificates/lab05/`, fora do Git. |
+
+No objeto de telemetria, o tempo dos eventos está entre 6 de dezembro de 2026 às 12:00:00 UTC e 12:00:20 UTC. O IoT Rules Engine registrou a ingestão entre 7 de dezembro às 02:44:47 UTC e 02:44:49 UTC. O prefixo de chegada do Firehose foi `arrival_date=2026-12-07/hour=02/`. O custo local foi US$ 0 e o custo AWS estimado ficou abaixo de US$ 0,01. A cobrança efetiva está pendente. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-05)
+
+## Evidências do LAB 06
+
+| Estado | Evidência |
+| --- | --- |
+| Planejado | Escopo e execução AWS aprovados. [Roteiro do LAB 06](labs/LAB_06.md) · [ADR 0004](decisions/0004-bronze-catalog-contract.md) |
+| Implementado localmente | Geração de duas definições de banco, quatro tabelas externas, partições a partir do manifesto e política IAM do crawler. A CLI compara o catálogo por contrato com a descoberta de telemetria. |
+| Testado localmente | `make lab06-setup` e `pip check` concluídos. Sete testes do LAB 06 e 64 dos laboratórios anteriores passaram. O manifesto do LAB 05 produziu quatro partições no plano local. |
+| Provisionado na AWS | STS confirmou a conta esperada com sessão temporária. Foram criados dois bancos, quatro tabelas por contrato com quatro partições, uma função IAM dedicada e um crawler sob demanda. |
+| Validado na AWS | Uma coleta terminou em cerca de 36 segundos. O catálogo confirmou uma tabela e uma partição descobertas, além das quatro tabelas e quatro partições declaradas. A comparação preservou todos os campos e identificou duas diferenças de tipo em `payload`. |
+| Concluído | `provision`, `start` e `verify` retornaram código 0. O plano, o histórico, os metadados e a comparação ficam em `.certificates/lab06/`, fora do Git. O banco por contrato fica disponível para o LAB 07. |
+
+As tentativas de criação retornaram um erro de propagação do papel IAM e rejeitaram a configuração explícita de nível 2 do alvo. O plano passou a usar um alvo para o prefixo da telemetria, com agrupamento de schemas compatíveis. Nenhuma dessas tentativas iniciou uma coleta.
+
+O crawler inferiu `int` para `payload.passenger_count` e `payload.speed_kmh`. O contrato declara `bigint` e `double`, respectivamente. A execução reportou 0,107833 DPU-hora no histórico do Glue. A estimativa prévia foi de US$ 0,15 considerando 2 DPUs e a duração mínima faturável. A cobrança efetiva está pendente. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-06)
+
+O Glue devolveu o nome da função em `get-crawler` e o estado `COMPLETED` em `list-crawls`. A CLI passou a aceitar essas representações e conferiu a coleta existente sem iniciá-la novamente. [Histórico do Glue](https://docs.aws.amazon.com/cli/latest/reference/glue/list-crawls.html)

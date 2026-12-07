@@ -1,0 +1,3 @@
+route_id,agency_id,route_short_name,route_long_name,route_type
+route-01,operator-01,01,North Connector,3
+route-02,operator-02,02,South Connector,3

@@ -39,6 +39,18 @@ MOBILITY_AWS_ACCOUNT_ID=123456789012 bash infra/cli/lab03.sh plan teste03
 
 O plano usa uma conta fictícia e roda inteiramente local. O código está em `simulator/src/mobility_simulator/iot_*.py`, o cenário em `simulator/config/lab03.json` e os testes pytest em `tests/test_lab03_mqtt.py` e `tests/test_lab03.py`. Consulte o [roteiro do LAB 03](docs/labs/LAB_03.md) para a execução AWS após autorização.
 
+## Telemetria no S3 com Firehose
+
+O LAB 04 entrega telemetria do AWS IoT Core ao S3 em NDJSON/GZIP. Execute `make lab04-setup` e `make lab04-test` na raiz com Python 3.10+ e GNU Make. O [roteiro do LAB 04](docs/labs/LAB_04.md) lista os parâmetros e comandos de planejamento local, provisionamento e verificação com AWS CLI v2.
+
+## Data Lake Bronze
+
+O LAB 05 reúne telemetria bruta, cadastros CSV e GTFS Schedule no S3 e usa um manifesto SHA-256 para reprocessamento. Execute `make lab05-setup` e `make lab05-test` na raiz com Python 3.10+ e GNU Make. O código está em `pipelines/bronze/`, as amostras em `data/samples/lab05/` e os testes pytest em `tests/test_lab05.py`. O roteiro lista os comandos de preparação local, publicação e releitura com AWS CLI v2. [Roteiro do LAB 05](docs/labs/LAB_05.md)
+
+## Catálogo Bronze com AWS Glue
+
+O LAB 06 usa o manifesto Bronze para registrar quatro tabelas externas no Glue e compara a telemetria declarada com a versão descoberta por um crawler. Execute `make lab06-setup` e `make lab06-test` na raiz com Python 3.10+ e GNU Make. O código está em `infra/glue/` e os testes pytest em `tests/test_lab06.py`. [Roteiro do LAB 06](docs/labs/LAB_06.md)
+
 ## Documentação
 
 | Documento | Conteúdo |

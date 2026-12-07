@@ -1,0 +1,3 @@
+agency_id,agency_name,agency_url,agency_timezone
+operator-01,Mobility Demo North,https://example.org/operators/north,America/Sao_Paulo
+operator-02,Mobility Demo South,https://example.org/operators/south,America/Sao_Paulo

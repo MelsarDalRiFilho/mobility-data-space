@@ -34,12 +34,14 @@ No LAB 04, começar com uma regra e um delivery stream para telemetria. Replicar
 
 | Área | Prefixos |
 | --- | --- |
-| Bronze | `bronze/telemetry/`, `bronze/events/`, `bronze/battery/`, `bronze/diagnostics/`, `bronze/maintenance/`, `bronze/gtfs/` |
+| Bronze | `bronze/telemetry/`, `bronze/events/`, `bronze/battery/`, `bronze/diagnostics/`, `bronze/maintenance/`, `bronze/registry/`, `bronze/gtfs/` |
 | Silver | `silver/vehicle_telemetry/`, `silver/vehicle_events/`, `silver/battery_telemetry/`, `silver/maintenance_orders/`, `silver/dim_vehicle/`, `silver/dim_operator/`, `silver/dim_route/` |
 | Gold | `gold/fleet_daily_kpi/`, `gold/energy_efficiency/`, `gold/maintenance_kpi/`, `gold/vehicle_health/`, `gold/route_performance/` |
 | Auxiliares | `quarantine/`, `errors/`, `scripts/`, `reference/`, `athena-results/` |
 
-**Bronze.** JSON por linha em GZIP, sem descartar duplicatas. Usar partições horárias UTC de chegada do Firehose (`arrival_date=YYYY-MM-DD/hour=HH/`), determinadas pelo registro mais antigo do objeto. Os registros guardam seu próprio `ingestion_time` e `event_time`. Manter trilha de origem e manifesto de reprocessamento por objetos e janelas. Definir retenção e lifecycle no LAB 05. [Prefixos customizados do Firehose](https://docs.aws.amazon.com/firehose/latest/dev/s3-prefixes.html)
+**Bronze.** JSON por linha em GZIP, sem descartar duplicatas. Usar partições horárias UTC de chegada do Firehose (`arrival_date=YYYY-MM-DD/hour=HH/`), determinadas pelo registro mais antigo do objeto. Os registros guardam seu próprio `ingestion_time` e `event_time`. Guardar cadastros CSV por dataset e GTFS Schedule ZIP por feed, ambos por data UTC de ingestão e lote. Publicar em `reference/bronze-manifests/` o manifesto com as chaves e hashes de todos os objetos do lote para reprocessamento. O LAB 05 mantém os dados em S3 Standard e registra uma regra de lifecycle desativada, limitada a artefatos descartáveis em `lab-tests/05/`. [Prefixos customizados do Firehose](https://docs.aws.amazon.com/firehose/latest/dev/s3-prefixes.html) · [ADR 0003](decisions/0003-bronze-batch-and-replay.md)
+
+O LAB 06 registra tabelas externas da telemetria e dos três cadastros no banco Glue por contrato, com partições derivadas do manifesto Bronze. O crawler de telemetria grava no banco de descoberta para comparar schema e partições. [Roteiro do LAB 06](labs/LAB_06.md) · [ADR 0004](decisions/0004-bronze-catalog-contract.md)
 
 **Silver.** Normalizar schemas, tipar e validar campos, tratar ausências conforme o contrato, enriquecer com cadastros, reconciliar fora de ordem por tempo do evento e deduplicar por `event_id`. Se o mesmo ID trouxer conteúdo distinto, separar o conflito em quarentena e preservar a origem para inspeção. Produzir Parquet particionado inicialmente por data UTC do evento, avaliar compactação e redimensionamento de partições a partir das consultas. Definir janela de atraso e reprocessamento nos LABs 08 e 10. As falhas de infraestrutura ficam em `errors/` e os registros processáveis rejeitados em `quarantine/`.
 

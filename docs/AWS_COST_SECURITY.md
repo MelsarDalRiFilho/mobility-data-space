@@ -18,6 +18,18 @@ A referência mensal é US$ 10. Propor alertas de custo real em US$ 5 e US$ 8 e 
 
 Em Ohio (`us-east-2`), estime **menos de US$ 0,01** antes de créditos e impostos para uma execução de bancada. O cenário padrão publica 12 registros. A margem do orçamento usa até 500 unidades faturáveis de mensagens, 150 minutos de conexão e 100 operações de registro ou Shadow. As tarifas públicas regionais são US$ 1,00 por milhão de unidades de mensagens no primeiro patamar, US$ 0,08 por milhão de minutos e US$ 1,25 por milhão de operações. O subtotal com essas premissas é US$ 0,000637. A cobrança conta publicações e entregas em unidades de tamanho aplicáveis e pode variar com o número de assinantes. O exercício usa apenas IoT Core e o valor observado será registrado após a execução. [Catálogo público da AWS para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSIoT/current/us-east-2/index.json) · [Medição do IoT Core](https://aws.amazon.com/iot-core/pricing/)
 
+## Estimativa LAB 04
+
+Em Ohio (`us-east-2`), estime **menos de US$ 0,01** por ensaio, antes de créditos e impostos. A margem considera até 200 mensagens e até duas unidades de 5 KB de Firehose por mensagem a US$ 0,029/GB. O Rules Engine cobra US$ 0,15 por milhão de regras avaliadas e US$ 0,15 por milhão de ações cobradas, além do tráfego MQTT. Considere até 40 requisições PUT/LIST, 20 GET/HEAD, 1 MiB de dados em S3 Standard por até 30 dias e 1 MiB de logs com sete dias de retenção. O ensaio consulta métricas nativas do stream. [Catálogo Firehose para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonKinesisFirehose/current/us-east-2/index.json) · [Catálogo IoT para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSIoT/current/us-east-2/index.json) · [S3](https://aws.amazon.com/s3/pricing/) · [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/)
+
+## Estimativa LAB 05
+
+O catálogo regional de Ohio indica US$ 0,023 por GB-mês em S3 Standard no primeiro patamar, US$ 0,005 por mil PUT/LIST e US$ 0,0004 por mil GET/HEAD. Com até 5 MiB por 30 dias, 50 PUT/LIST e 50 GET/HEAD, o subtotal de armazenamento e requisições fica abaixo de US$ 0,0004. A estimativa de bancada é **menos de US$ 0,01**, incluindo a releitura de poucos KiB e antes de impostos e créditos. Cobranças de trilhas ou controles preexistentes da conta ficam fora da estimativa. A preparação local custa US$ 0. [Catálogo S3 para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-2/index.json) · [Preços S3](https://aws.amazon.com/s3/pricing/)
+
+## Estimativa LAB 06
+
+O catálogo regional do Glue em Ohio publica US$ 0,44 por DPU-hora para crawler. A AWS cobra pelo tempo de execução com mínimo de dez minutos. Para uma execução de até dez minutos com 2 DPUs, o subtotal é US$ 0,1467, antes de impostos e créditos. O catálogo tem franquias mensais de um milhão de objetos e um milhão de acessos. O ensaio também pode gerar requisições S3 e logs CloudWatch. A etapa local custa US$ 0. [Catálogo Glue para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/us-east-2/index.json) · [Preços do Glue](https://aws.amazon.com/glue/pricing/) · [Cobrança mínima](https://aws.amazon.com/glue/faqs/)
+
 ## Controle por fase
 
 - Nos laboratórios de ingestão, usar poucos veículos, duração e frequência limitadas. Estimar mensagens IoT, ações, bytes faturáveis do Firehose, frequência de gravações S3 e logs.

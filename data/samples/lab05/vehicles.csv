@@ -1,0 +1,3 @@
+operator_id,vehicle_id,vehicle_type,propulsion_type,capacity
+operator-01,diesel-bus-001,bus,diesel,60
+operator-02,electric-bus-001,bus,electric,55
