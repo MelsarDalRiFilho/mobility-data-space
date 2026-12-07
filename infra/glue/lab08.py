@@ -19,7 +19,7 @@ TERMINAL = {"SUCCEEDED", "FAILED", "TIMEOUT", "ERROR", "STOPPED", "EXPIRED"}
 
 def ensure_role(plan: Json, policy_name: str = POLICY_NAME) -> None:
     args = ("--role-name", plan["role"])
-    required = plan["job"]["Role"]
+    required = plan.get("role_arn") or plan["job"]["Role"]
     existing = optional("iam", "get-role", *args, missing="NoSuchEntity")
     if not existing:
         existing = json_write("iam", "create-role", {

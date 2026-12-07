@@ -88,6 +88,10 @@ Na raiz, execute `make lab08-setup` para instalar as dependências locais e `mak
 
 O LAB 09 inclui fatos por dia de evento, dimensões e a visão de desempenho por rota no Athena. Na raiz, use `make lab09-setup` e `make lab09-test`. As transformações estão em `pipelines/gold/`, o SQL em `sql/analytics/lab09/`, a operação AWS em `infra/glue/` e os testes em `tests/test_lab09.py`. [Roteiro do LAB 09](docs/labs/LAB_09.md)
 
+## Processamento incremental e streaming
+
+No LAB 10, execute `make lab10-setup` e `make lab10-test` na raiz. O código está em `pipelines/incremental/`, a definição Step Functions e os comandos AWS em `infra/orchestration/`, e os testes em `tests/test_lab10.py`. [Roteiro do LAB 10](docs/labs/LAB_10.md)
+
 ## Documentação
 
 | Documento | Conteúdo |

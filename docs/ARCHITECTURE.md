@@ -73,6 +73,8 @@ flowchart LR
 
 Medir no LAB 10 a latência observada, a integridade de cada caminho e o custo para o mesmo lote de mensagens, com as tarifas da região. O stream com origem Kinesis tem configuração e percurso de entrega próprios. [Amazon Data Firehose](https://aws.amazon.com/firehose/pricing/) · [Kinesis Data Streams](https://aws.amazon.com/kinesis/data-streams/pricing/) · [Leitura de registros Kinesis](https://docs.aws.amazon.com/streams/latest/dev/queues-how-queues-work.html)
 
+O LAB 10 usa um checkpoint S3 condicional para promover as partições Silver e os fatos Gold afetados por cada manifesto. EventBridge entrega o evento e Step Functions aguarda a recomputação Glue. O ensaio de ingestão mede Direct PUT e Kinesis → Firehose com os mesmos envelopes e um consumidor Lambda independente. [Roteiro do LAB 10](labs/LAB_10.md) · [ADR 0008](decisions/0008-incremental-snapshot.md)
+
 ## Governança
 
 O Data Lake centralizado opera com dados sintéticos e controle sobre um catálogo e armazenamento comuns. O Mobility Data Space federado envolve participantes com autonomia, contratos, identidades e regras de compartilhamento. No LAB 11, avaliar Lake Formation, separação por operador, consumidores intercontas, Iceberg e interoperabilidade com conceitos de Eclipse Dataspace Components. Se houver uma só conta, simular as organizações com identidades distintas e documentar os limites do experimento.

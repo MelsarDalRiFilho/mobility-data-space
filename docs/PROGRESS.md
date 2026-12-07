@@ -1,6 +1,6 @@
 # Progresso
 
-**Registro de 7 de dezembro de 2026.** LABs 01 a 09 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo Bronze no AWS Glue, as consultas no Athena e os pipelines Bronze → Silver e Silver → Gold. O simulador do LAB 02 foi executado localmente com 100 veículos.
+**Registro de 7 de dezembro de 2026.** LABs 01 a 10 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo Bronze no AWS Glue, as consultas no Athena os pipelines Bronze → Silver e Silver → Gold e o reprocessamento incremental orquestrado. O simulador do LAB 02 foi executado localmente com 100 veículos.
 
 | Laboratório | Estado |
 | --- | --- |
@@ -13,7 +13,7 @@
 | 07 · Amazon Athena | Concluído. Provisionado e validado em `us-east-2` |
 | 08 · Glue ETL e Silver | Concluído. Provisionado e validado em `us-east-2` |
 | 09 · Gold e indicadores | Concluído. Provisionado e validado em `us-east-2` |
-| 10 · Incremental e orquestração | Planejado |
+| 10 · Incremental e orquestração | Concluído. Provisionado e validado em `us-east-2` |
 | 11 · Governança, Iceberg e Data Space | Planejado |
 | 12 · Produção, observabilidade e IaC | Planejado |
 
@@ -72,7 +72,7 @@ O bucket e o objeto continuam disponíveis. A estimativa do teste em Ohio é inf
 
 ## Pendências
 
-Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06, 07, 08 e 09 quando estiver disponível. A remoção de recursos e a abertura do LAB 10 dependem de autorização específica.
+Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06, 07, 08, 09 e 10 quando estiver disponível. A remoção de recursos e a abertura do LAB 11 dependem de autorização específica.
 
 ## Evidências do LAB 03
 
@@ -186,3 +186,25 @@ As quatro execuções registraram 785 DPU-segundos ao todo, equivalentes a cerca
 O Athena reportou 588 bytes lidos na consulta de veículos, 841 bytes na visão por rota e 112 bytes na reconciliação. A criação da visão reportou zero bytes. O diesel somou 0,2000 km e 0,0840 L. O elétrico somou 0,1322 km e 0,1785 kWh, com eficiência de consumo de 1,3502 kWh/km na amostra.
 
 O consumo registrado de Glue e a cobrança mínima das três consultas de leitura equivalem a cerca de US$ 0,019, antes de custos adicionais de S3, catálogo e CloudWatch. A cobrança efetiva está pendente. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-09)
+
+## Evidências do LAB 10
+
+| Estado | Evidência |
+| --- | --- |
+| Planejado | Contrato incremental, critérios de recuperação e comparação de ingestão aprovados. [Roteiro](labs/LAB_10.md) · [ADR 0008](decisions/0008-incremental-snapshot.md) |
+| Implementado localmente | Manifestos e checkpoint condicionais no S3, recomputação Silver e Gold por data, retomada de tentativa, orquestração e ensaio Firehose/Kinesis. |
+| Testado localmente | `make lab10-setup`, `pip check` e a suíte completa de 88 testes passou, incluindo seis testes do LAB 10. A fixture tardia reconciliou sete linhas Silver e duas duplicatas na primeira data. O fato diesel foi recalculado para 31,5 km/h e 0,2000 km. |
+| Provisionado na AWS | Perfil e conta validados em Ohio. Foram criados os recursos dedicados do fluxo e o primeiro evento disparou o job Glue. Os dois Firehose ficaram ativos e o consumidor Lambda do shard Kinesis foi habilitado. |
+| Validado na AWS | Quatro eventos EventBridge produziram duas computações Glue em `SUCCEEDED` (86 e 115 segundos). A repetição foi tratada sem job. A falha simulada notificou SNS/SQS e preservou o ETag. A retomada promoveu a mesma tentativa: sete linhas na primeira data e uma na segunda, com as mesmas referências físicas da segunda data. O fato diesel passou de 36 para 31,5 km/h na primeira data e manteve 0,2000 km de distância observada. |
+| Concluído | As duas entregas Firehose em SSE-S3, o replay de Kinesis e o consumidor Lambda reconciliaram os mesmos dez envelopes. O ensaio registrou 6.811 bytes de payload por caminho. Os recibos, checkpoints, consultas e arquivos de evidência ficam em `.certificates/lab10/`, fora do Git. |
+
+| Caminho | Registros | Bytes no S3 (GZIP) | Tempo do envio ao objeto S3 |
+| --- | ---: | ---: | ---: |
+| Firehose Direct PUT | 10 | 853 | 61,211 s |
+| Kinesis → Firehose | 10 | 839 | 62,117 s |
+
+A medição usa o horário de submissão no produtor e a criação do objeto S3, com resolução do timestamp do S3 em segundos. Os números descrevem um lote com buffer de 60 segundos.
+
+O provisionamento recuperou de uma montagem incorreta de expressões JSONPath, da propagação IAM do Firehose e da confiança necessária ao mapeamento Lambda. O verificador passou a aceitar um objeto com delimitadores entre registros e sem LF final, reconciliando os arquivos já gravados.
+
+O Glue reportou 403 DPU-segundos, cerca de US$ 0,049 de computação. A ingestão Firehose somou dez unidades de 5 KB por caminho. O Kinesis acrescentou dez unidades PUT de até 25 KB e o shard ativo a US$ 0,015/h. A cobrança efetiva dos serviços permanece pendente. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-10)

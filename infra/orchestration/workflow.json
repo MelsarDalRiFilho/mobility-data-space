@@ -1,0 +1,65 @@
+{
+  "Comment": "Rebuild affected event dates and move a single conditional checkpoint",
+  "StartAt": "Prepare",
+  "TimeoutSeconds": 480,
+  "States": {
+    "Prepare": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${controller}",
+        "Payload": {"operation": "prepare", "request.$": "$.detail", "attempt.$": "$$.Execution.Name"}
+      },
+      "TimeoutSeconds": 45,
+      "Retry": [{"ErrorEquals": ["Lambda.ServiceException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "MaxAttempts": 2, "IntervalSeconds": 2, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure"}],
+      "ResultSelector": {"result.$": "$.Payload"},
+      "ResultPath": "$.work",
+      "Next": "PlannedAction"
+    },
+    "PlannedAction": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$.work.result.action", "StringEquals": "skip", "Next": "AlreadyPublished"},
+        {"Variable": "$.work.result.action", "StringEquals": "promote", "Next": "Promote"}
+      ],
+      "Default": "Compute"
+    },
+    "Compute": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {"JobName": "${job}", "Arguments": {"--attempt.$": "$.work.result.attempt"}},
+      "TimeoutSeconds": 390,
+      "Retry": [{"ErrorEquals": ["Glue.ConcurrentRunsExceededException", "Glue.ResourceNumberLimitExceededException"], "MaxAttempts": 2, "IntervalSeconds": 8, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure"}],
+      "ResultPath": "$.glue",
+      "Next": "Promote"
+    },
+    "Promote": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${controller}",
+        "Payload": {"operation": "promote", "request.$": "$.detail", "attempt.$": "$.work.result.attempt"}
+      },
+      "TimeoutSeconds": 45,
+      "Retry": [{"ErrorEquals": ["Lambda.ServiceException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "MaxAttempts": 2, "IntervalSeconds": 2, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure"}],
+      "OutputPath": "$.Payload",
+      "End": true
+    },
+    "AlreadyPublished": {"Type": "Pass", "OutputPath": "$.work.result", "End": true},
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${topic}",
+        "Message.$": "States.JsonToString($)"
+      },
+      "TimeoutSeconds": 30,
+      "Retry": [{"ErrorEquals": ["SNS.InternalErrorException", "SNS.ThrottledException"], "MaxAttempts": 2, "IntervalSeconds": 2, "BackoffRate": 2}],
+      "Next": "Failed"
+    },
+    "Failed": {"Type": "Fail", "Error": "IncrementalWorkflowFailed"}
+  }
+}

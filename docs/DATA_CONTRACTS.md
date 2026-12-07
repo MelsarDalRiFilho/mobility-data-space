@@ -120,3 +120,7 @@ Rejected rows preserve `source_key`, `source_line`, `raw_record`, `event_id` whe
 ## Gold fleet and route performance v1
 
 `fleet_daily_kpi` has grain `(event_date, operator_id, vehicle_id)`. `route_activity_daily` adds nullable `route_id`. `dim_operator`, `dim_vehicle` and `dim_route` represent stable attributes observed in the input snapshot. Fact partitions use string `event_date` in UTC. Facts carry sample counts, additive speed and occupancy sums, valid interval counts, observed distance in km, fuel in L and energy in kWh. Aggregate ratios use the corresponding denominators. A missing measurement has a null total and zero eligible intervals. The electrical efficiency numerator and denominator use the same positive-distance intervals. Route interval attribution requires equal non-null route and trip IDs at both endpoints. [Lab 09](labs/LAB_09.md)
+
+## Incremental manifest and checkpoint v1
+
+A manifest contains `schema_version` and `objects`. Each object has `event_date` (UTC ISO date), `key`, `size_bytes`, and `sha256`. A checkpoint contains `schema_version`, an ordered `processed` list of manifest SHA-256 values and `days` keyed by UTC date. A published day carries the immutable Bronze references, the attempt and output locations, reconciliation counts, and observed event IDs. Updates are conditional on the prior checkpoint ETag. A stale attempt cannot replace a newer checkpoint. The Glue report references the exact work SHA-256. [Lab 10](labs/LAB_10.md)
