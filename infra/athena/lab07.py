@@ -42,28 +42,29 @@ def workgroup(plan: Json) -> Json:
 def check_workgroup(plan: Json, current: Json) -> None:
     require_fields(current, {
         "Name": plan["group"], "State": "ENABLED",
-        "Description": f"Mobility Data Space Lab 07 ({plan['run_id']})",
+        "Description": f"Mobility Data Space Lab {plan.get('lab', '07')} ({plan['run_id']})",
         "Configuration": plan["group_config"],
     }, "Athena workgroup")
 
 
 def provision(plan: Json) -> Json:
     name = plan["database"]
+    lab = plan.get("lab", "07")
     database = {
-        "Name": name, "Description": "Mobility Data Space Lab 07 Athena",
-        "Parameters": {"mobility_lab": "07", "mobility_run": plan["run_id"], "mobility_batch": plan["batch_id"]},
+        "Name": name, "Description": f"Mobility Data Space Lab {lab} Athena",
+        "Parameters": {"mobility_lab": lab, "mobility_run": plan["run_id"], "mobility_batch": plan["batch_id"]},
     }
     existing = optional("glue", "get-database", "--catalog-id", plan["account"], "--name", name)
     if existing:
-        require_fields(existing["Database"], database, "Lab 07 database")
+        require_fields(existing["Database"], database, f"Lab {lab} database")
     else:
         json_write("glue", "create-database", {"CatalogId": plan["account"], "DatabaseInput": database})
     current = workgroup(plan)
     if not current:
         json_write("athena", "create-work-group", {
-            "Name": plan["group"], "Description": f"Mobility Data Space Lab 07 ({plan['run_id']})",
+            "Name": plan["group"], "Description": f"Mobility Data Space Lab {lab} ({plan['run_id']})",
             "Configuration": plan["group_config"],
-            "Tags": [{"Key": "project", "Value": "mobility-data-space"}, {"Key": "lab", "Value": "07"}],
+            "Tags": [{"Key": "project", "Value": "mobility-data-space"}, {"Key": "lab", "Value": lab}],
         })
         current = workgroup(plan)
     check_workgroup(plan, current)

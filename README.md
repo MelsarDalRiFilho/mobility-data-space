@@ -84,6 +84,10 @@ O LAB 07 usa o catálogo explícito do Glue para consultar Bronze, verificar fil
 
 Na raiz, execute `make lab08-setup` para instalar as dependências locais e `make lab08-test` para testar o PySpark com Java 11 ou 17. O pipeline está em `pipelines/silver/`, os comandos da AWS em `infra/glue/`, as amostras cadastrais em `data/samples/lab05/` e os testes em `tests/test_lab08.py`. O roteiro inclui os comandos de planejamento, provisionamento e verificação. [Roteiro do LAB 08](docs/labs/LAB_08.md)
 
+## Camada Gold e indicadores de negócio
+
+O LAB 09 inclui fatos por dia de evento, dimensões e a visão de desempenho por rota no Athena. Na raiz, use `make lab09-setup` e `make lab09-test`. As transformações estão em `pipelines/gold/`, o SQL em `sql/analytics/lab09/`, a operação AWS em `infra/glue/` e os testes em `tests/test_lab09.py`. [Roteiro do LAB 09](docs/labs/LAB_09.md)
+
 ## Documentação
 
 | Documento | Conteúdo |

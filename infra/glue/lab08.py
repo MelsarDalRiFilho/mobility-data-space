@@ -17,7 +17,7 @@ from pipelines.bronze.lab05 import AwsError, Bucket, aws, validated_bucket
 TERMINAL = {"SUCCEEDED", "FAILED", "TIMEOUT", "ERROR", "STOPPED", "EXPIRED"}
 
 
-def ensure_role(plan: Json) -> None:
+def ensure_role(plan: Json, policy_name: str = POLICY_NAME) -> None:
     args = ("--role-name", plan["role"])
     required = plan["job"]["Role"]
     existing = optional("iam", "get-role", *args, missing="NoSuchEntity")
@@ -32,14 +32,14 @@ def ensure_role(plan: Json) -> None:
         raise ValueError("Unexpected role tags or boundary")
     attached = aws("iam", "list-attached-role-policies", *args)["AttachedPolicies"]
     inline = aws("iam", "list-role-policies", *args)["PolicyNames"]
-    if attached or set(inline) - {POLICY_NAME}:
+    if attached or set(inline) - {policy_name}:
         raise ValueError("Unexpected existing role policy")
-    if POLICY_NAME not in inline:
+    if policy_name not in inline:
         json_write("iam", "put-role-policy", {
-            "RoleName": plan["role"], "PolicyName": POLICY_NAME,
+            "RoleName": plan["role"], "PolicyName": policy_name,
             "PolicyDocument": json.dumps(plan["policy"]),
         })
-    current = aws("iam", "get-role-policy", *args, "--policy-name", POLICY_NAME)
+    current = aws("iam", "get-role-policy", *args, "--policy-name", policy_name)
     if current["PolicyDocument"] != plan["policy"]:
         raise ValueError("Existing inline role policy differs from the plan")
 
@@ -49,11 +49,11 @@ def check_job(plan: Json, job: Json) -> None:
     require_fields(job, expected, "Glue job")
 
 
-def provision(plan: Json, bucket: Bucket, files: dict[str, Path]) -> Json:
+def provision(plan: Json, bucket: Bucket, files: dict[str, Path], policy_name: str = POLICY_NAME) -> Json:
     with TemporaryDirectory() as tmp:
         for name, path in files.items():
             bucket.upload(plan["artifacts"][name], path, Path(tmp) / "artifact")
-    ensure_role(plan)
+    ensure_role(plan, policy_name)
     job = plan["job"]
     args = ("--job-name", job["Name"])
     existing = optional("glue", "get-job", *args)
@@ -78,11 +78,11 @@ def job_runs(plan: Json) -> list[Json]:
     return aws("glue", "get-job-runs", "--job-name", plan["job"]["Name"], "--max-items", "2")["JobRuns"]
 
 
-def start(plan: Json, bucket: Bucket, state: Path) -> Json:
+def start(plan: Json, bucket: Bucket, state: Path, output_prefixes: tuple[str, ...] | None = None) -> Json:
     check_job(plan, aws("glue", "get-job", "--job-name", plan["job"]["Name"])["Job"])
     if job_runs(plan):
         raise ValueError("Job already ran. Use verify for the existing run.")
-    for prefix in (plan["silver"], plan["quarantine"]):
+    for prefix in output_prefixes if output_prefixes is not None else (plan["silver"], plan["quarantine"]):
         if bucket.call("list-objects-v2", "--prefix", prefix, "--max-keys", "1").get("Contents"):
             raise ValueError("Output prefix already exists")
     marker = state / "start-intent.json"

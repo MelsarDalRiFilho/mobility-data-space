@@ -1,6 +1,6 @@
 # Progresso
 
-**Registro de 7 de dezembro de 2026.** LABs 01 a 08 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo Bronze no AWS Glue, as consultas no Athena e o pipeline Bronze → Silver. O simulador do LAB 02 foi executado localmente com 100 veículos.
+**Registro de 7 de dezembro de 2026.** LABs 01 a 09 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo Bronze no AWS Glue, as consultas no Athena e os pipelines Bronze → Silver e Silver → Gold. O simulador do LAB 02 foi executado localmente com 100 veículos.
 
 | Laboratório | Estado |
 | --- | --- |
@@ -12,7 +12,7 @@
 | 06 · Glue Data Catalog e Crawlers | Concluído. Provisionado e validado em `us-east-2` |
 | 07 · Amazon Athena | Concluído. Provisionado e validado em `us-east-2` |
 | 08 · Glue ETL e Silver | Concluído. Provisionado e validado em `us-east-2` |
-| 09 · Gold e indicadores | Planejado |
+| 09 · Gold e indicadores | Concluído. Provisionado e validado em `us-east-2` |
 | 10 · Incremental e orquestração | Planejado |
 | 11 · Governança, Iceberg e Data Space | Planejado |
 | 12 · Produção, observabilidade e IaC | Planejado |
@@ -72,7 +72,7 @@ O bucket e o objeto continuam disponíveis. A estimativa do teste em Ohio é inf
 
 ## Pendências
 
-Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06, 07 e 08 quando estiver disponível. A remoção de recursos e a abertura do LAB 09 dependem de autorização específica.
+Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06, 07, 08 e 09 quando estiver disponível. A remoção de recursos e a abertura do LAB 10 dependem de autorização específica.
 
 ## Evidências do LAB 03
 
@@ -171,3 +171,18 @@ A primeira tentativa chegou ao commit do Parquet e falhou com `AccessDenied` dur
 A terceira tentativa confirmou a gravação e a releitura de seis registros, os totais da reconciliação e a criptografia do relatório no S3. O Glue marcou a execução como falha ao capturar `SystemExit: 0` do script. Foram informados 104 segundos e 208 DPU-segundos. O ponto de entrada passou a retornar normalmente em caso de sucesso e a propagar falhas.
 
 As quatro execuções registraram 785 DPU-segundos ao todo, equivalentes a cerca de US$ 0,096 em computação Glue pela tarifa regional. A cobrança efetiva e eventuais custos de S3 e CloudWatch ainda não foram medidos. Os prefixos das três tentativas anteriores constam do inventário privado para a limpeza autorizada. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-08)
+
+## Evidências do LAB 09
+
+| Estado | Evidência |
+| --- | --- |
+| Planejado | Escopo, fórmulas, granularidade, cobertura e operação AWS aprovados. [Roteiro](labs/LAB_09.md) · [ADR 0007](decisions/0007-gold-observed-metrics.md) |
+| Implementado localmente | Spark SQL para seleção de intervalos, PySpark para dois fatos e três dimensões, escrita Parquet Snappy, catálogo explícito e visão de desempenho no Athena. |
+| Testado localmente | `make lab09-setup` e `pip check` passaram. Os três testes do LAB 09 e os 79 anteriores passaram. Os testes do LAB 09 cobriram releitura Parquet, lacunas, virada UTC, timestamps repetidos, quedas de contador, mudança de rota, medições ausentes e atributos dimensionais conflitantes. A releitura local do Parquet Silver confirmado pelo ETag reproduziu as seis amostras em duas linhas de cada fato. |
+| Provisionado na AWS | STS confirmou conta, sessão temporária e perfil em Ohio. O job e os artefatos do LAB 09 foram provisionados. A política IAM inicial excedeu o limite de 10.240 bytes por função e foi compactada antes do início do job, mantendo a escrita no run. |
+| Validado na AWS | O Glue terminou em `SUCCEEDED` em 76 segundos e reportou 153 DPU-segundos. Foram conferidos cinco arquivos Parquet com SSE-S3, cinco tabelas externas, duas partições UTC e uma visão. As quatro instruções Athena passaram e reconciliaram seis amostras Silver em cada fato, com duas chaves em cada dimensão. |
+| Concluído | `provision`, `start` e `verify` terminaram com código 0. Plano, resultados, catálogo e inventário ficam em `.certificates/lab09/`, fora do Git. |
+
+O Athena reportou 588 bytes lidos na consulta de veículos, 841 bytes na visão por rota e 112 bytes na reconciliação. A criação da visão reportou zero bytes. O diesel somou 0,2000 km e 0,0840 L. O elétrico somou 0,1322 km e 0,1785 kWh, com eficiência de consumo de 1,3502 kWh/km na amostra.
+
+O consumo registrado de Glue e a cobrança mínima das três consultas de leitura equivalem a cerca de US$ 0,019, antes de custos adicionais de S3, catálogo e CloudWatch. A cobrança efetiva está pendente. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-09)

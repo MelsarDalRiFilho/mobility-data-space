@@ -75,3 +75,10 @@ lab08-setup: lab07-setup
 
 lab08-test:
 	SPARK_LOCAL_IP=127.0.0.1 PYSPARK_PYTHON="$(abspath $(VENV_PYTHON))" PYTHONPATH=simulator/src "$(VENV_PYTHON)" -m pytest tests/test_lab08.py
+
+.PHONY: lab09-setup lab09-test
+
+lab09-setup: lab08-setup
+
+lab09-test:
+	SPARK_LOCAL_IP=127.0.0.1 PYSPARK_PYTHON="$(abspath $(VENV_PYTHON))" PYTHONPATH=simulator/src "$(VENV_PYTHON)" -m pytest tests/test_lab09.py

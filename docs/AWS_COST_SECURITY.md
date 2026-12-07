@@ -45,3 +45,7 @@ O catálogo regional do Athena em Ohio publica US$ 5 por TB lido. O Athena arred
 ## Estimativa LAB 08
 
 Em Ohio, a tarifa `USE2-ETL-DPU-Hour` para o Glue 5.0 Standard é de US$ 0,44 por DPU-hora, com mínimo faturável de um minuto. Dois workers G.1X por cinco minutos estimam **US$ 0,0733 de computação por tentativa**. S3 Standard, requisições, CloudWatch Logs e objetos ou acessos ao catálogo acrescentam consumo conforme o uso e as franquias da conta. A etapa local custa US$ 0 em serviços AWS. [Catálogo Glue para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/us-east-2/index.json) · [Preços do Glue](https://aws.amazon.com/glue/pricing/)
+
+## Estimativa LAB 09
+
+Em Ohio, dois workers G.1X em Glue 5.0 Standard por cinco minutos a US$ 0,44 por DPU-hora totalizam **US$ 0,0733 por tentativa**. O trabalho é sob demanda. O Athena cobra US$ 5 por TB lido, sujeito à cobrança mínima de 10 MB para consultas que leem dados. O plano usa quatro instruções e prevê margem para até 12 consultas pequenas, abaixo de US$ 0,01. Inclua S3, catálogo e CloudWatch conforme o consumo. Os testes locais custam US$ 0 em serviços AWS. [Preços do Glue](https://aws.amazon.com/glue/pricing/) · [Preços Athena](https://aws.amazon.com/athena/pricing/)
