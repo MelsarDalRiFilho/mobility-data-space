@@ -2,6 +2,31 @@
 
 Plataforma de engenharia de dados para transporte coletivo e veículos conectados. Os 12 laboratórios acompanham a telemetria de ônibus e trens desde o simulador até produtos analíticos e compartilhamento governado na AWS.
 
+## Arquitetura - visão geral
+
+Garantir a conectividade de veículos conectados por meio de uma arquitetura em nuvem escalável e resiliente, capaz de suportar altos volumes de dados e mensagens em tempo real. A solução assegura segurança, confiabilidade na entrega das mensagens e roteamento imediato para monitoramento contínuo e alertas operacionais, além de estruturar um data lake em camadas (bronze, silver e gold) para evoluir os dados brutos até regras de negócio e consumo pelos usuários finais.
+
+![Diagrama de arquitetura](./docs/mobily_data_space.png)
+
+### Responsabilidade de cada componente
+
+| Serviço |	Responsabilidade |
+| --- | --- |
+| AWS IoT Core	| Conectividade, autenticação e comunicação MQTT| 
+| IoT Rules Engine	| Seleção e roteamento das mensagens| 
+| Kinesis Data Streams	| Barramento de streaming, retenção e distribuição| 
+| AWS Lambda	| Processamento de eventos individuais ou pequenos lotes| 
+| Amazon Managed Service for Apache Flink	| Processamento contínuo, janelas temporais e agregações com estado| 
+| Amazon Data Firehose | 	Entrega gerenciada dos dados ao Data Lake| 
+| Amazon S3	| Armazenamento persistente dos dados| 
+| AWS Glue	| Processamento ETL, limpeza e transformação| 
+| Glue Data Catalog	| Catálogo de tabelas, schemas e partições| 
+| Amazon Athena	| Consultas SQL sobre o Data Lake| 
+| DynamoDB	| Estado operacional dos veículos| 
+| Amazon SNS	| Notificações e alertas| 
+| CloudWatch	| Monitoramento e observabilidade| 
+| Lake Formation	| Governança e controle de acesso ao Data Lake| 
+
 ## Como começar
 
 O LAB 01 tem implementação local e testes sem acesso à AWS. A partir da raiz do repositório, execute:
