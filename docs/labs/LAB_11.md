@@ -43,6 +43,10 @@ Nesta bancada o publicador administra os produtos e o Lake Formation executa a p
 
 O cenário usa uma conta e simula participantes com papéis IAM. Em um Data Space federado, as organizações controlam as próprias identidades, ofertas e regras de uso. Um ensaio intercontas pode publicar o recurso pelo AWS RAM e consumi-lo por um resource link, com concessões válidas no recurso e no link. O Eclipse Dataspace Components modela oferta em catálogo, negociação do contrato no plano de controle e entrega no plano de dados. IAM e Lake Formation implementam a autorização de leitura da bancada. [Compartilhamento intercontas](https://docs.aws.amazon.com/lake-formation/latest/dg/cross-data-sharing-lf.html) · [Eclipse Dataspace Components](https://eclipse-edc.github.io/documentation/)
 
+- **Conta publicadora.** Conceder o produto e o filtro ao participante destinatário, mantendo a autoridade sobre localização, esquema e futuras revisões do produto.
+- **Conta destinatária.** Aceitar o compartilhamento AWS RAM quando houver convite, criar o resource link e autorizar sua identidade consumidora a consultar o link e o recurso. A validação real exige credenciais e permissões das duas contas.
+- **Contrato de uso.** Registrar as finalidades permitidas, a retenção dos resultados e as condições de redistribuição. Revogar a concessão interrompe novas leituras governadas. Resultados já exportados continuam sujeitos às obrigações do consumidor.
+
 ## Execução
 
 Na raiz do repositório, use Python 3.10+, GNU Make, AWS CLI v2 e a evidência privada da execução concluída do Lab 10. O comando de planejamento roda localmente. O comando `apply --execute` verifica conta e identidade temporária por STS, confirma os controles do bucket, cria os recursos e executa as provas. O papel publicador precisa criar e consultar recursos Athena e Glue, registrar o local e administrar as concessões Lake Formation do laboratório, criar e passar a função de armazenamento e assumir as funções dos consumidores. Os consumidores recebem acesso à própria área de resultados do Athena e aos produtos concedidos no Lake Formation.
@@ -61,7 +65,7 @@ lab11_state=.certificates/lab11/example11
 
 A aplicação usa `glue create-database`, `athena create-work-group`, `athena start-query-execution`, `lakeformation register-resource`, `lakeformation create-data-cells-filter`, `lakeformation grant-permissions` e `sts assume-role`. O histórico Iceberg e a alteração de esquema são validados antes do registro do local no Lake Formation, conforme as limitações de DDL e de leitura das tabelas de metadados. [Iceberg no Athena](https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg.html) · [Filtros de células na AWS CLI](https://docs.aws.amazon.com/cli/latest/reference/lakeformation/create-data-cells-filter.html)
 
-Em caso de interrupção, repita `apply --execute` com o mesmo estado. O token determinístico recupera consultas já submetidas. Depois de diagnosticar e corrigir a causa de uma consulta que falhou inesperadamente, use `--retry-failed` para uma nova tentativa daquela consulta. As sessões de consumidores são temporárias. Os arquivos de evidência guardam as execuções, linhas reconciliadas, provas de acesso, inventário e total de bytes lidos.
+Em caso de interrupção, repita `apply --execute` com o mesmo estado. O token determinístico recupera consultas já submetidas. Depois de diagnosticar e corrigir a causa de uma consulta que falhou inesperadamente, use `--retry-failed` para uma nova tentativa daquela consulta. A prova de tabela oculta exige que o nome indicado no erro Athena corresponda exatamente a uma tabela antes confirmada pelo publicador no Glue. As sessões de consumidores são temporárias. Os arquivos de evidência guardam as execuções, linhas reconciliadas, provas de acesso, inventário e total de bytes lidos.
 
 ## Custo e limpeza
 

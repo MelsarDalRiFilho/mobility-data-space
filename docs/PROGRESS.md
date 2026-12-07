@@ -1,6 +1,6 @@
 # Progresso
 
-**Registro de 7 de dezembro de 2026.** LABs 01 a 10 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo Bronze no AWS Glue, as consultas no Athena os pipelines Bronze → Silver e Silver → Gold e o reprocessamento incremental orquestrado. O simulador do LAB 02 foi executado localmente com 100 veículos.
+**Registro de 7 de dezembro de 2026.** LABs 01 a 11 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo no Glue, as consultas no Athena, os pipelines Bronze → Silver e Silver → Gold, o reprocessamento incremental orquestrado e o compartilhamento de produtos Iceberg pelo Lake Formation. O simulador do LAB 02 foi executado localmente com 100 veículos.
 
 | Laboratório | Estado |
 | --- | --- |
@@ -14,7 +14,7 @@
 | 08 · Glue ETL e Silver | Concluído. Provisionado e validado em `us-east-2` |
 | 09 · Gold e indicadores | Concluído. Provisionado e validado em `us-east-2` |
 | 10 · Incremental e orquestração | Concluído. Provisionado e validado em `us-east-2` |
-| 11 · Governança, Iceberg e Data Space | Planejado |
+| 11 · Governança, Iceberg e Data Space | Concluído. Provisionado e validado em `us-east-2` |
 | 12 · Produção, observabilidade e IaC | Planejado |
 
 Estados usados para acompanhar a execução são **planejado**, **implementado localmente**, **testado localmente**, **provisionado na AWS**, **validado na AWS** e **concluído**.
@@ -72,7 +72,7 @@ O bucket e o objeto continuam disponíveis. A estimativa do teste em Ohio é inf
 
 ## Pendências
 
-Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06, 07, 08, 09 e 10 quando estiver disponível. A remoção de recursos e a abertura do LAB 11 dependem de autorização específica.
+Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06, 07, 08, 09, 10 e 11 quando estiver disponível. A remoção de recursos e a abertura do LAB 12 dependem de autorização específica.
 
 ## Evidências do LAB 03
 
@@ -208,3 +208,16 @@ A medição usa o horário de submissão no produtor e a criação do objeto S3,
 O provisionamento recuperou de uma montagem incorreta de expressões JSONPath, da propagação IAM do Firehose e da confiança necessária ao mapeamento Lambda. O verificador passou a aceitar um objeto com delimitadores entre registros e sem LF final, reconciliando os arquivos já gravados.
 
 O Glue reportou 403 DPU-segundos, cerca de US$ 0,049 de computação. A ingestão Firehose somou dez unidades de 5 KB por caminho. O Kinesis acrescentou dez unidades PUT de até 25 KB e o shard ativo a US$ 0,015/h. A cobrança efetiva dos serviços permanece pendente. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-10)
+
+## Evidências do LAB 11
+
+| Estado | Evidência |
+| --- | --- |
+| Planejado | Contrato v1, matriz de acesso e critérios de consulta em uma conta aprovados. [Roteiro](labs/LAB_11.md) · [ADR 0009](decisions/0009-governed-iceberg-products.md) |
+| Implementado localmente | Preparação da amostra Gold, aplicação AWS retomável, verificação de Iceberg e provas por sessão de consumidor. |
+| Testado localmente | `make lab11-setup`, `make lab11-test` e a suíte completa passaram. A suíte tem 98 testes, incluindo 10 específicos do LAB 11. |
+| Provisionado na AWS | STS confirmou a conta esperada em Ohio. O Glue confirmou o registro das duas tabelas no Lake Formation. O laboratório provisionou um local S3 dedicado, sete filtros de células e oito workgroups Athena. |
+| Validado na AWS | O `MERGE` atualizou uma chave, inseriu outra e preservou o resultado ao repetir o lote. A versão atual retornou 31,5 km/h e o snapshot original retornou 36 km/h para a mesma chave. O Athena leu a nova coluna como nula para a linha existente. |
+| Concluído | Sete sessões temporárias consultaram somente os produtos concedidos. Os dois operadores obtiveram zero linhas ao consultar a chave do outro. Cinco sessões tiveram a nova coluna bloqueada, sete tiveram o produto sem concessão ocultado e todas tiveram acesso direto ao objeto S3 negado. Inventário e evidências ficam em `.certificates/lab11/lab11a/`, fora do Git. |
+
+O Athena registrou 33 execuções e 6.018 bytes lidos. Houve 21 execuções bem-sucedidas e 12 falhas esperadas de autorização. A execução retomou o provisionamento após normalizar a ordem de colunas retornada pelo Lake Formation. A verificação confirmou cada tabela no Glue antes de classificar a resposta `TABLE_NOT_FOUND` da sessão sem concessão como ocultação. As configurações padrão do Lake Formation foram conferidas ao final. A cobrança efetiva permanece pendente. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-11)

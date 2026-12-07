@@ -50,14 +50,9 @@ DELTA = (
 )
 
 
-def build_plan(source: Path, run_id: str) -> Json:
+def resource_plan(account: str, bucket: str, run_id: str) -> Json:
     if not re.fullmatch(r"[a-z][a-z0-9]{2,19}", run_id):
         raise ValueError("Run ID must contain 3 to 20 lowercase letters or digits and start with a letter")
-    evidence = read_json(source / "plan.json")
-    for name in ("orchestration-summary.json", "streaming-summary.json", "final-checkpoint.json"):
-        if not read_json(source / name):
-            raise ValueError(f"Missing completed Lab 10 evidence: {name}")
-    account, bucket = evidence["account"], evidence["bucket"]
     if not re.fullmatch(r"[0-9]{12}", account) or not re.fullmatch(r"mobility-data-space-lab-us-east-2-[a-f0-9]{8}", bucket):
         raise ValueError("Lab 10 evidence does not identify a valid Ohio lab bucket and account")
     return {
@@ -65,6 +60,16 @@ def build_plan(source: Path, run_id: str) -> Json:
         "bucket": bucket, "region": REGION, "database": f"mobility_lab11_{run_id}",
         "prefix": f"lab-tests/11/{run_id}/", "name": f"mobility-lab11-{run_id}",
     }
+
+
+def build_plan(source: Path, run_id: str) -> Json:
+    if not re.fullmatch(r"[a-z][a-z0-9]{2,19}", run_id):
+        raise ValueError("Run ID must contain 3 to 20 lowercase letters or digits and start with a letter")
+    evidence = read_json(source / "plan.json")
+    for name in ("orchestration-summary.json", "streaming-summary.json", "final-checkpoint.json"):
+        if not read_json(source / name):
+            raise ValueError(f"Missing completed Lab 10 evidence: {name}")
+    return resource_plan(evidence["account"], evidence["bucket"], run_id)
 
 
 def workgroup(plan: Json, participant: str) -> Json:

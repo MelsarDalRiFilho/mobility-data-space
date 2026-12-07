@@ -1,6 +1,7 @@
 """Apply and verify the Lab 11 Iceberg and Lake Formation experiment."""
 
 from argparse import ArgumentParser
+from fcntl import LOCK_EX, LOCK_NB, flock
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,7 @@ from infra.glue.lab06 import json_write, optional, require_fields
 from infra.lakeformation.lab11_plan import (
     BASE, CONSUMERS, DELTA, FLEET, FLEET_COLUMNS, NORTH, POLICY_NAME, ROUTE, ROUTE_PROOF,
     SCAN_LIMIT, SOUTH, TAGS, Consumer, build_plan, consumer_policy, data_location,
-    filter_definition, fleet_proof, fleet_values, policy, s3_access, workgroup,
+    filter_definition, fleet_proof, fleet_values, policy, resource_plan, s3_access, workgroup,
 )
 from pipelines.bronze.bronze_data import Json, dump, read_json, sha256
 from pipelines.bronze.lab05 import AwsError, Bucket, aws, validated_bucket
@@ -23,6 +24,12 @@ from pipelines.bronze.lab05 import AwsError, Bucket, aws, validated_bucket
 ACCESS_ERROR = re.compile(
     r"access\s*denied|not authori[sz]ed|insufficient (?:lake formation )?permission", re.IGNORECASE,
 )
+
+
+def write_evidence(path: Path, value: Json) -> None:
+    pending = path.with_suffix(".tmp")
+    pending.write_bytes(dump(value))
+    pending.replace(path)
 
 
 class QueryRunner:
@@ -40,7 +47,10 @@ class QueryRunner:
     def call(self, operation: str, *args: str, write: bool = False) -> Json:
         return aws("athena", operation, *args, write=write, credentials=self.credentials)
 
-    def run(self, name: str, sql: str, *, read: bool = False, denied: bool = False) -> list[list[str | None]]:
+    def run(
+        self, name: str, sql: str, *, read: bool = False, denied: bool = False,
+        known_table: str | None = None,
+    ) -> list[list[str | None]]:
         evidence = self.state / f"{self.participant}-{name}.json"
         request = {
             "WorkGroup": self.group["Name"], "QueryString": sql,
@@ -60,12 +70,14 @@ class QueryRunner:
         started = self.call("start-query-execution", "--cli-input-json", json.dumps(request), write=True)
         query_id = started["QueryExecutionId"]
         record = {"request_sha256": digest, "attempt": attempt, "query_id": query_id}
-        evidence.write_bytes(dump(record))
+        write_evidence(evidence, record)
         execution = self.await_execution(query_id)
         status = execution["Status"]
         reason = status.get("StateChangeReason", "")
         success = status["State"] == "SUCCEEDED"
-        permission_denied = status["State"] == "FAILED" and bool(ACCESS_ERROR.search(reason))
+        qualified = f"awsdatacatalog.{self.plan['database']}.{known_table}"
+        table_hidden = known_table is not None and reason.startswith("TABLE_NOT_FOUND:") and f"'{qualified}'" in reason
+        permission_denied = status["State"] == "FAILED" and (bool(ACCESS_ERROR.search(reason)) or table_hidden)
         stats = execution["Statistics"]
         output = execution["ResultConfiguration"].get("OutputLocation", "")
         if (
@@ -77,11 +89,13 @@ class QueryRunner:
         ):
             raise ValueError(f"Unexpected execution configuration for {name}")
         passed = permission_denied if denied else success
-        record.update(execution=execution, unexpected_failure=not passed and not success, passed=passed)
+        record.update(execution=execution, unexpected_failure=not passed, passed=passed)
+        if passed and denied:
+            record["authorization"] = "catalog_hidden" if table_hidden else "access_denied"
         if passed and read and not denied:
             result = self.call("get-query-results", "--query-execution-id", query_id)
             record["rows"] = rows_from_result(result)
-        evidence.write_bytes(dump(record))
+        write_evidence(evidence, record)
         if not passed:
             raise ValueError(f"{self.participant}/{name}: {reason or status['State']}")
         return record.get("rows", [])
@@ -326,7 +340,7 @@ def prove(plan: Json, runner: QueryRunner, role: str, consumer: Consumer, source
     expected = fleet_proof(consumer) if consumer.operator else ROUTE_PROOF
     expect(role, runner.run("allowed", query, read=True), expected)
     other = ROUTE if consumer.table == FLEET else FLEET
-    runner.run("ungranted-product", f"SELECT * FROM {other} LIMIT 1", denied=True)
+    runner.run("ungranted-product", f"SELECT * FROM {other} LIMIT 1", denied=True, known_table=other)
     if consumer.table == FLEET:
         runner.run("restricted-column", f"SELECT quality_status FROM {FLEET} LIMIT 1", denied=True)
     if role in {"north", "south"}:
@@ -346,6 +360,9 @@ def prove(plan: Json, runner: QueryRunner, role: str, consumer: Consumer, source
 
 
 def apply(plan: Json, state: Path, retry_failed: bool) -> Json:
+    allowlisted_plan = resource_plan(plan["account"], plan["bucket"], plan["run_id"])
+    if plan != allowlisted_plan:
+        raise ValueError("Saved plan differs from the dedicated Lab 11 resource scope")
     bucket = validated_bucket(plan, plan)
     identity = aws("sts", "get-caller-identity")
     caller_name = identity["Arn"].split("/")[-2]
@@ -360,16 +377,24 @@ def apply(plan: Json, state: Path, retry_failed: bool) -> Json:
         resource = {"Table": {"CatalogId": plan["account"], "DatabaseName": plan["database"], "Name": table}}
         remove_default_grant(plan, resource)
     registration = register(plan)
+    catalog = {}
+    for table in (FLEET, ROUTE):
+        current = aws("glue", "get-table", "--catalog-id", plan["account"], "--database-name", plan["database"],
+                      "--name", table)["Table"]
+        require_fields(current, {"Name": table, "IsRegisteredWithLakeFormation": True,
+                                 "StorageDescriptor": {"Location": data_location(plan, table)}}, table)
+        catalog[table] = current
+    write_evidence(state / "catalog.json", catalog)
     roles = {name: share(plan, name, consumer, caller) for name, consumer in CONSUMERS.items()}
-    (state / "resources.json").write_bytes(dump({
+    write_evidence(state / "resources.json", {
         "database": plan["database"], "registration": registration, "consumer_roles": roles,
         "workgroups": [workgroup(plan, name)["Name"] for name in ("publisher", *CONSUMERS)],
-    }))
+    })
     proofs = {}
     for name, consumer in CONSUMERS.items():
         runner = QueryRunner(plan, state, name, retry_failed, assume(plan, roles[name]))
         proofs[name] = prove(plan, runner, name, consumer, key)
-        (state / f"proof-{name}.json").write_bytes(dump(proofs[name]))
+        write_evidence(state / f"proof-{name}.json", proofs[name])
         print(json.dumps({"phase": "authorization", "participant": name, **proofs[name]}), flush=True)
     if aws("lakeformation", "get-data-lake-settings", "--catalog-id", plan["account"])["DataLakeSettings"] != settings:
         raise ValueError("Account-wide Lake Formation settings changed during the run")
@@ -395,12 +420,17 @@ def main() -> int:
         if args.action == "plan":
             plan = build_plan(args.lab10_state, args.run_id)
             args.state.mkdir(mode=0o700, parents=True, exist_ok=False)
-            (args.state / "plan.json").write_bytes(dump(plan))
+            write_evidence(args.state / "plan.json", plan)
             report = {"planned": True, "participants": list(CONSUMERS)}
         else:
-            plan = read_json(args.state / "plan.json")
-            report = apply(plan, args.state, args.retry_failed)
-            (args.state / "summary.json").write_bytes(dump(report))
+            with (args.state / ".apply.lock").open("a") as lock:
+                try:
+                    flock(lock, LOCK_EX | LOCK_NB)
+                except BlockingIOError as error:
+                    raise ValueError("This Lab 11 state already has an active apply") from error
+                plan = read_json(args.state / "plan.json")
+                report = apply(plan, args.state, args.retry_failed)
+                write_evidence(args.state / "summary.json", report)
         print(json.dumps({"action": args.action, **report}, sort_keys=True), flush=True)
         return 0
     except (AwsError, KeyError, OSError, SubprocessError, TypeError, ValueError) as error:

@@ -56,12 +56,15 @@ def test_row_filter_and_column_allowlist_match_contract(plan):
     assert fleet_proof(CONSUMERS["energy"]) == [["2026-01-01", "0.1785"], ["2026-01-02", None]]
 
 
-@pytest.mark.parametrize("reason, accepted", [
-    ("Insufficient Lake Formation permission(s) on table", True),
-    ("COLUMN_NOT_FOUND: column cannot be resolved or requester is not authorized", True),
-    ("SYNTAX_ERROR: unexpected input", False),
+@pytest.mark.parametrize("reason, known_table, accepted", [
+    ("Insufficient Lake Formation permission(s) on table", None, True),
+    ("COLUMN_NOT_FOUND: column cannot be resolved or requester is not authorized", None, True),
+    ("SYNTAX_ERROR: unexpected input", None, False),
+    ("TABLE_NOT_FOUND: Table 'awsdatacatalog.mobility_lab11_check11.route_daily_kpi' does not exist", ROUTE, True),
+    ("TABLE_NOT_FOUND: Table 'awsdatacatalog.mobility_lab11_check11.route_daily_kpi' does not exist", None, False),
+    ("TABLE_NOT_FOUND: Table 'awsdatacatalog.mobility_lab11_check11.typo' does not exist", ROUTE, False),
 ])
-def test_denial_requires_permission_evidence(plan, tmp_path, monkeypatch, reason, accepted):
+def test_denial_requires_permission_evidence(plan, tmp_path, monkeypatch, reason, known_table, accepted):
     runner = lab11.QueryRunner(plan, tmp_path, "north", False)
     config = runner.group["Configuration"]
     monkeypatch.setattr(runner, "call", lambda *args, **kwargs: {"QueryExecutionId": "id"})
@@ -72,11 +75,12 @@ def test_denial_requires_permission_evidence(plan, tmp_path, monkeypatch, reason
         },
         "ResultConfiguration": {"OutputLocation": config["ResultConfiguration"]["OutputLocation"]},
     })
+    action = {"denied": True, "known_table": known_table}
     if accepted:
-        assert runner.run("restricted", "SELECT quality_status FROM fleet_daily_kpi", denied=True) == []
+        assert runner.run("restricted", "SELECT quality_status FROM fleet_daily_kpi", **action) == []
     else:
-        with pytest.raises(ValueError, match="SYNTAX_ERROR"):
-            runner.run("restricted", "SELECT quality_status FROM fleet_daily_kpi", denied=True)
+        with pytest.raises(ValueError, match=reason.split(":")[0]):
+            runner.run("restricted", "SELECT quality_status FROM fleet_daily_kpi", **action)
     assert json.loads((tmp_path / "north-restricted.json").read_text())["passed"] is accepted
 
 
