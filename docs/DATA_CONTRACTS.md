@@ -124,3 +124,7 @@ Rejected rows preserve `source_key`, `source_line`, `raw_record`, `event_id` whe
 ## Incremental manifest and checkpoint v1
 
 A manifest contains `schema_version` and `objects`. Each object has `event_date` (UTC ISO date), `key`, `size_bytes`, and `sha256`. A checkpoint contains `schema_version`, an ordered `processed` list of manifest SHA-256 values and `days` keyed by UTC date. A published day carries the immutable Bronze references, the attempt and output locations, reconciliation counts, and observed event IDs. Updates are conditional on the prior checkpoint ETag. A stale attempt cannot replace a newer checkpoint. The Glue report references the exact work SHA-256. [Lab 10](labs/LAB_10.md)
+
+## Governed products
+
+The Lab 11 sharing contract v1 exposes explicit Iceberg column allowlists per consumer. Fleet rows are scoped by `operator_id`, with one row per `event_date, operator_id, vehicle_id`. The route product exposes only `event_date, route_id, sample_count, distance_km`. The fixture assigns both operators to `route-a` on the first date and assigns the later observation to `route-b`. The nullable additive field `quality_status` stays outside the v1 consumer allowlists. [Lab 11](labs/LAB_11.md#contrato-v1)

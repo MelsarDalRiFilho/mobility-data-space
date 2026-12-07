@@ -92,6 +92,10 @@ O LAB 09 inclui fatos por dia de evento, dimensões e a visão de desempenho por
 
 No LAB 10, execute `make lab10-setup` e `make lab10-test` na raiz. O código está em `pipelines/incremental/`, a definição Step Functions e os comandos AWS em `infra/orchestration/`, e os testes em `tests/test_lab10.py`. [Roteiro do LAB 10](docs/labs/LAB_10.md)
 
+## Governança e Apache Iceberg
+
+Na raiz, execute `make lab11-setup` e `make lab11-test` com Python 3.10+ e GNU Make. A amostra e a matriz de acesso estão em `infra/lakeformation/lab11_plan.py`, a operação AWS em `infra/lakeformation/lab11.py` e os testes pytest em `tests/test_lab11.py`. O roteiro inclui os comandos AWS CLI v2 para planejamento, aplicação e verificação. [Roteiro do LAB 11](docs/labs/LAB_11.md)
+
 ## Documentação
 
 | Documento | Conteúdo |

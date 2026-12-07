@@ -36,9 +36,13 @@ class AwsError(RuntimeError):
         return f"({code}) when calling" in str(self)
 
 
-def aws(service: str, operation: str, *args: str, write: bool = False) -> Json:
+def aws(
+    service: str, operation: str, *args: str, write: bool = False,
+    credentials: dict[str, str] | None = None,
+) -> Json:
+    profile = ("--profile", PROFILE) if credentials is None else ()
     command = [
-        "aws", "--profile", PROFILE, "--region", REGION, "--output", "json",
+        "aws", *profile, "--region", REGION, "--output", "json",
         "--no-cli-pager", "--no-cli-auto-prompt", "--cli-connect-timeout", "5",
         "--cli-read-timeout", "15", service, operation, *args,
     ]
@@ -49,6 +53,14 @@ def aws(service: str, operation: str, *args: str, write: bool = False) -> Json:
         "AWS_RETRY_MODE": "standard",
         "AWS_MAX_ATTEMPTS": "1" if write else "3",
     }
+    if credentials is not None:
+        environment.pop("AWS_PROFILE", None)
+        environment.pop("AWS_DEFAULT_PROFILE", None)
+        environment.update({
+            "AWS_ACCESS_KEY_ID": credentials["AccessKeyId"],
+            "AWS_SECRET_ACCESS_KEY": credentials["SecretAccessKey"],
+            "AWS_SESSION_TOKEN": credentials["SessionToken"],
+        })
     result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=60)
     if result.returncode:
         raise AwsError(f"{operation}: {result.stderr.strip()}")
