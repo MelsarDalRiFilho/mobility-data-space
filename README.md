@@ -96,6 +96,10 @@ No LAB 10, execute `make lab10-setup` e `make lab10-test` na raiz. O código est
 
 Na raiz, execute `make lab11-setup` e `make lab11-test` com Python 3.10+ e GNU Make. A amostra e a matriz de acesso estão em `infra/lakeformation/lab11_plan.py`, a operação AWS em `infra/lakeformation/lab11.py` e os testes pytest em `tests/test_lab11.py`. O roteiro inclui os comandos AWS CLI v2 para planejamento, aplicação e verificação. [Roteiro do LAB 11](docs/labs/LAB_11.md)
 
+## Observabilidade e Terraform
+
+Na raiz, execute `make lab12-setup` e `make lab12-test` com Python 3.10+, Java 11 ou 17 e GNU Make. A operação AWS está em `infra/observability/`, os módulos Terraform em `infra/terraform/`, os testes em `tests/test_lab12.py` e os workflows em `.github/workflows/`. [Roteiro do LAB 12](docs/labs/LAB_12.md)
+
 ## Documentação
 
 | Documento | Conteúdo |

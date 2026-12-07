@@ -1,0 +1,49 @@
+name: Validate Mobility Data Space
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.10'
+      - run: make lab12-setup
+      - name: Run the local suite
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export SPARK_LOCAL_IP=127.0.0.1
+          export PYSPARK_PYTHON="$PWD/.venv/bin/python"
+          export PYTHONPATH=simulator/src
+          .venv/bin/python -m pytest tests simulator/tests
+
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: '1.13.5'
+          terraform_wrapper: false
+      - name: Validate the Terraform stacks
+        run: |
+          terraform fmt -check -recursive infra/terraform
+          for stack in monitoring athena; do
+            terraform -chdir="infra/terraform/$stack" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="infra/terraform/$stack" validate
+          done

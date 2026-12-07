@@ -57,3 +57,7 @@ Em Ohio, dois jobs Glue Standard de até cinco minutos com 2 DPUs somam US$ 0,14
 ## Estimativa LAB 11
 
 A bancada de Ohio usa Athena engine 3 sob demanda a US$ 5 por TB lido, com mínimo de 10 MB para consultas faturáveis. Até 40 consultas pequenas com 100 MiB de limite por consulta representam cerca de US$ 0,02 no Athena se cada consulta chegar ao limite planejado. Permissões Lake Formation são gratuitas. Incluindo armazenamento temporário, snapshots e requisições S3, mais o uso do Glue Data Catalog, a referência inicial é **menos de US$ 0,10** para a bancada. S3 e catálogo continuam cobrando conforme o uso e as franquias da conta enquanto os artefatos existirem. [Preços Athena](https://aws.amazon.com/athena/pricing/) · [Preços Lake Formation](https://aws.amazon.com/lake-formation/pricing/) · [Preços S3](https://aws.amazon.com/s3/pricing/) · [Preços Glue](https://aws.amazon.com/glue/pricing/)
+
+## Estimativa LAB 12
+
+Dois jobs Glue de até cinco minutos com 2 DPUs custam até US$ 0,1467 em computação à tarifa de US$ 0,44 por DPU-hora. A referência para 24 horas, com três alarmes padrão, duas métricas customizadas e pequeno volume de logs e requisições, é **até US$ 0,25** para o ensaio. Para um mês contínuo, métricas e alarmes somam aproximadamente US$ 0,90, além de logs e consultas. O escopo inclui as novas operações do Lab 12 e considera retenção de sete dias nos grupos Terraform. [Preços CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) · [Preços Glue](https://aws.amazon.com/glue/pricing/)

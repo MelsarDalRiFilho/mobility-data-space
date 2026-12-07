@@ -7,6 +7,7 @@ import io
 import json
 from pathlib import Path
 import re
+from typing import Literal
 from uuid import NAMESPACE_URL, uuid5
 from zipfile import ZipFile
 
@@ -89,6 +90,7 @@ def fixture_records(telemetry: bytes) -> tuple[list[Json], list[Json]]:
 
 def prepare(
     directory: Path, run_id: str, source: Path, manifest_path: Path, telemetry_path: Path, wheels: Path,
+    *, lab: Literal["10", "12"] = "10",
 ) -> Json:
     if not re.fullmatch(r"[a-z0-9]{6,16}", run_id):
         raise ValueError("Run ID must contain 6–16 lowercase ASCII letters or digits")
@@ -110,8 +112,8 @@ def prepare(
     frozen = directory / "artifacts"
     frozen.mkdir(mode=0o700)
     bundles(frozen, wheels)
-    prefix = f"lab-tests/10/{run_id}/"
-    resources = {name: f"mobility-lab10-{run_id}-{name}" for name in NAMES}
+    prefix = f"lab-tests/{lab}/{run_id}/"
+    resources = {name: f"mobility-lab{lab}-{run_id}-{name}" for name in NAMES}
     artifacts = [
         describe("lab10", f"{prefix}scripts/{name}", name, (frozen / name).read_bytes())
         for name in ("lambda.zip", "job.py", "job.zip", "requirements.gluewheels.zip")
@@ -145,5 +147,7 @@ def prepare(
         "digests": digests, "days": sorted({date_of(row) for row in baseline}),
         "replay_sha256": sha256((directory / "replay.ndjson").read_bytes()),
     }
+    if lab == "12":
+        plan["lab"] = lab
     (directory / "plan.json").write_bytes(encode(plan))
     return plan

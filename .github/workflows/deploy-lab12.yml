@@ -1,0 +1,42 @@
+name: Deploy Lab 12 monitoring
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobility-lab12-monitoring
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      LAB12_ACCOUNT: ${{ vars.LAB12_ACCOUNT }}
+      LAB12_BUCKET: ${{ vars.LAB12_BUCKET }}
+      LAB12_RUN_ID: ${{ vars.LAB12_RUN_ID }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: '1.13.5'
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@a7f813323b74cca5ad725a7438839cc3654d731d # v6
+        with:
+          role-to-assume: ${{ vars.LAB12_ROLE_ARN }}
+          aws-region: us-east-2
+          allowed-account-ids: ${{ vars.LAB12_ACCOUNT }}
+          mask-aws-account-id: true
+      - name: Apply a checked monitoring plan
+        run: |
+          python3 -m infra.observability.terraform --state "$RUNNER_TEMP/lab12-monitoring" \
+            --account "$LAB12_ACCOUNT" --bucket "$LAB12_BUCKET" --run-id "$LAB12_RUN_ID" --execute

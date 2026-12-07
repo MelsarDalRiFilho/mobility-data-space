@@ -96,3 +96,12 @@ lab11-setup: lab07-setup
 
 lab11-test:
 	"$(VENV_PYTHON)" -m pytest tests/test_lab11.py
+
+.PHONY: lab12-setup lab12-test
+
+lab12-setup: lab10-setup lab03-setup
+	"$(VENV_PYTHON)" -m pip --no-cache-dir install -r infra/observability/requirements-test.txt
+	"$(VENV_PYTHON)" -m pip --no-cache-dir check
+
+lab12-test:
+	PYTHONPATH=simulator/src "$(VENV_PYTHON)" -m pytest tests/test_lab12.py

@@ -80,3 +80,7 @@ O LAB 10 usa um checkpoint S3 condicional para promover as partições Silver e 
 O Data Lake centralizado opera com dados sintéticos e controle sobre um catálogo e armazenamento comuns. O Mobility Data Space federado envolve participantes com autonomia, contratos, identidades e regras de compartilhamento. No LAB 11, avaliar Lake Formation, separação por operador, consumidores intercontas, Iceberg e interoperabilidade com conceitos de Eclipse Dataspace Components. Se houver uma só conta, simular as organizações com identidades distintas e documentar os limites do experimento.
 
 O LAB 11 publica uma amostra Gold em tabelas Iceberg v2 no Glue Data Catalog. O produtor usa Athena engine 3 para gravar e verificar as versões. O Lake Formation governa as leituras por linha e coluna. Cada consumidor usa um papel temporário e um workgroup com área privada de resultados. [Roteiro do LAB 11](labs/LAB_11.md)
+
+## Operação
+
+O LAB 12 mede latência e falhas com as métricas nativas do Step Functions. O controlador publica logs JSON e métricas EMF da promoção do checkpoint em grupos com retenção de sete dias. O Terraform gerencia os alarmes e grupos dedicados. A adoção do workgroup do LAB 11 usa um estado privado próprio. [Roteiro do LAB 12](labs/LAB_12.md)

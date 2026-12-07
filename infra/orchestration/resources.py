@@ -16,6 +16,10 @@ from pipelines.bronze.lab05 import REGION, AwsError, Bucket, aws
 TAGS = {"project": "mobility-data-space", "environment": "lab", "lab": "10"}
 
 
+def tags(plan: Json) -> dict[str, str]:
+    return {**TAGS, "lab": plan.get("lab", "10")}
+
+
 def arn(plan: Json, service: str, resource: str) -> str:
     return f"arn:aws:{service}:{REGION}:{plan['account']}:{resource}"
 
@@ -29,7 +33,7 @@ def role_spec(plan: Json, name: str, service: str, source: str | list[str], stat
     arn_condition = "ArnLikeIfExists" if isinstance(source, list) and any("*" in item for item in source) else "ArnEqualsIfExists"
     return {
         "role": role, "role_arn": f"arn:aws:iam::{plan['account']}:role/{role}",
-        "tags": {**TAGS, "run-id": plan["run_id"]},
+        "tags": {**tags(plan), "run-id": plan["run_id"]},
         "trust": {"Version": "2012-10-17", "Statement": [{
             "Effect": "Allow", "Principal": {"Service": service + ".amazonaws.com"}, "Action": "sts:AssumeRole",
             "Condition": {"StringEqualsIfExists": {"aws:SourceAccount": plan["account"]},
@@ -74,19 +78,21 @@ def function(
         old = role_spec(plan, name, "lambda", function_arn, statements)
         expected = role_spec(plan, name, "lambda", source, statements)
         if existing and existing["Role"]["AssumeRolePolicyDocument"] == old["trust"]:
-            tags = {tag["Key"]: tag["Value"] for tag in existing["Role"].get("Tags", [])}
-            if tags != old["tags"]:
+            existing_tags = {tag["Key"]: tag["Value"] for tag in existing["Role"].get("Tags", [])}
+            if existing_tags != old["tags"]:
                 raise ValueError("Unexpected tags on existing Kinesis reader role")
             json_write("iam", "update-assume-role-policy", {
                 "RoleName": name, "PolicyDocument": json.dumps(expected["trust"]),
             })
     role_arn = role(plan, name, "lambda", source, statements)
     artifact = state / "artifacts/lambda.zip"
+    variables = {"LAB_BUCKET": plan["bucket"], "LAB_PREFIX": plan["prefix"], "LAB_ACCOUNT": plan["account"]}
+    if plan.get("lab") == "12":
+        variables["LAB_OBSERVABILITY"] = plan["run_id"]
     config = {
         "FunctionName": name, "Role": role_arn, "Runtime": "python3.12",
         "Handler": "pipelines.incremental.control." + handler, "MemorySize": 256, "Timeout": 30,
-        "Environment": {"Variables": {"LAB_BUCKET": plan["bucket"], "LAB_PREFIX": plan["prefix"],
-                                      "LAB_ACCOUNT": plan["account"]}},
+        "Environment": {"Variables": variables},
     }
     args = ("--function-name", name)
     existing = optional("lambda", "get-function", *args, missing="ResourceNotFoundException")
@@ -94,7 +100,7 @@ def function(
         for iteration in range(5):
             try:
                 aws("lambda", "create-function", "--cli-input-json", json.dumps({
-                    **config, "Tags": {**TAGS, "run-id": plan["run_id"]},
+                    **config, "Tags": {**tags(plan), "run-id": plan["run_id"]},
                 }), "--zip-file", "fileb://" + str(artifact), write=True)
                 break
             except AwsError as error:
@@ -112,14 +118,15 @@ def glue(plan: Json, bucket: Bucket, state: Path) -> Json:
     name = plan["resources"]["job"]
     base = bucket_resource(plan)
     prefix = plan["prefix"]
-    log_prefix = "/aws-glue/lab10/" + plan["run_id"]
+    parent = prefix.rstrip("/").rsplit("/", 1)[0]
+    log_prefix = f"/aws-glue/lab{plan.get('lab', '10')}/{plan['run_id']}"
     statements = [
         allow("s3:GetBucketLocation", base),
         allow("s3:ListBucket", base, Condition={"StringLikeIfExists": {"s3:prefix": [
-            "", "lab-tests", "lab-tests/", "lab-tests_$folder$", "lab-tests/10", "lab-tests/10/",
-            "lab-tests/10_$folder$", prefix.rstrip("/"), prefix.rstrip("/") + "_$folder$", prefix + "*",
+            "", "lab-tests", "lab-tests/", "lab-tests_$folder$", parent, f"{parent}/",
+            f"{parent}_$folder$", prefix.rstrip("/"), prefix.rstrip("/") + "_$folder$", prefix + "*",
         ]}}),
-        allow("s3:GetObject", [bucket_resource(plan, "*"), base + "/lab-tests_$folder$", base + "/lab-tests/10_$folder$"]),
+        allow("s3:GetObject", [bucket_resource(plan, "*"), base + "/lab-tests_$folder$", f"{base}/{parent}_$folder$"]),
         allow(["s3:PutObject", "s3:AbortMultipartUpload"], [bucket_resource(plan, "attempts/*"),
                                                           bucket_resource(plan, "tmp/*")]),
         allow("s3:DeleteObject", [bucket_resource(plan, "attempts/*/_temporary/*"),
@@ -150,18 +157,19 @@ def glue(plan: Json, bucket: Bucket, state: Path) -> Json:
 
 def notifications(plan: Json) -> tuple[str, str]:
     name = plan["resources"]["notices"]
-    tags = [{"Key": key, "Value": value} for key, value in TAGS.items()]
-    topic = json_write("sns", "create-topic", {"Name": name, "Tags": tags})["TopicArn"]
+    resource_tags = tags(plan)
+    topic_tags = [{"Key": key, "Value": value} for key, value in resource_tags.items()]
+    topic = json_write("sns", "create-topic", {"Name": name, "Tags": topic_tags})["TopicArn"]
     if topic != arn(plan, "sns", name):
         raise ValueError("Unexpected SNS topic")
     queue = json_write("sqs", "create-queue", {
         "QueueName": name, "Attributes": {"SqsManagedSseEnabled": "true", "ReceiveMessageWaitTimeSeconds": "10"},
-        "tags": TAGS,
+        "tags": resource_tags,
     })["QueueUrl"]
     current = aws("sqs", "get-queue-attributes", "--queue-url", queue, "--attribute-names", "All")["Attributes"]
     queue_arn = arn(plan, "sqs", name)
     require_fields(current, {"QueueArn": queue_arn, "SqsManagedSseEnabled": "true"}, name)
-    if aws("sqs", "list-queue-tags", "--queue-url", queue).get("Tags") != TAGS:
+    if aws("sqs", "list-queue-tags", "--queue-url", queue).get("Tags") != resource_tags:
         raise ValueError("Unexpected tags on notification queue")
     policy = {"Version": "2012-10-17", "Statement": [allow(
         "sqs:SendMessage", queue_arn, Principal={"Service": "sns.amazonaws.com"},
@@ -193,7 +201,7 @@ def workflow(plan: Json, controller: str, topic: str) -> str:
     if not existing:
         json_write("stepfunctions", "create-state-machine", {
             "name": name, "definition": definition, "roleArn": role_arn,
-            "type": "STANDARD", "tags": [{"key": key, "value": value} for key, value in TAGS.items()],
+            "type": "STANDARD", "tags": [{"key": key, "value": value} for key, value in tags(plan).items()],
         })
         existing = aws("stepfunctions", "describe-state-machine", "--state-machine-arn", workflow_arn)
     require_fields(existing, {"roleArn": role_arn, "type": "STANDARD", "status": "ACTIVE"}, name)
@@ -207,7 +215,7 @@ def events(plan: Json, workflow_arn: str) -> str:
     existing = optional("events", "describe-event-bus", "--name", name, missing="ResourceNotFoundException")
     if not existing:
         json_write("events", "create-event-bus", {
-            "Name": name, "Tags": [{"Key": key, "Value": value} for key, value in TAGS.items()],
+            "Name": name, "Tags": [{"Key": key, "Value": value} for key, value in tags(plan).items()],
         })
     rule_arn = arn(plan, "events", "rule/" + name + "/" + name)
     target_role = role(plan, name, "events", rule_arn, [allow("states:StartExecution", workflow_arn)])

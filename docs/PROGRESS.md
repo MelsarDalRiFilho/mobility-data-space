@@ -15,7 +15,7 @@
 | 09 · Gold e indicadores | Concluído. Provisionado e validado em `us-east-2` |
 | 10 · Incremental e orquestração | Concluído. Provisionado e validado em `us-east-2` |
 | 11 · Governança, Iceberg e Data Space | Concluído. Provisionado e validado em `us-east-2` |
-| 12 · Produção, observabilidade e IaC | Planejado |
+| 12 · Produção, observabilidade e IaC | Implementado, testado localmente e validado em `us-east-2`. Verificação dos workflows GitHub em andamento |
 
 Estados usados para acompanhar a execução são **planejado**, **implementado localmente**, **testado localmente**, **provisionado na AWS**, **validado na AWS** e **concluído**.
 
@@ -72,7 +72,7 @@ O bucket e o objeto continuam disponíveis. A estimativa do teste em Ohio é inf
 
 ## Pendências
 
-Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06, 07, 08, 09, 10 e 11 quando estiver disponível. A remoção de recursos e a abertura do LAB 12 dependem de autorização específica.
+Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06, 07, 08, 09, 10, 11 e 12 quando estiver disponível. A remoção de recursos depende de autorização específica.
 
 ## Evidências do LAB 03
 
@@ -221,3 +221,15 @@ O Glue reportou 403 DPU-segundos, cerca de US$ 0,049 de computação. A ingestã
 | Concluído | Sete sessões temporárias consultaram somente os produtos concedidos. Os dois operadores obtiveram zero linhas ao consultar a chave do outro. Cinco sessões tiveram a nova coluna bloqueada, sete tiveram o produto sem concessão ocultado e todas tiveram acesso direto ao objeto S3 negado. Inventário e evidências ficam em `.certificates/lab11/lab11a/`, fora do Git. |
 
 O Athena registrou 33 execuções e 6.018 bytes lidos. Houve 21 execuções bem-sucedidas e 12 falhas esperadas de autorização. A execução retomou o provisionamento após normalizar a ordem de colunas retornada pelo Lake Formation. A verificação confirmou cada tabela no Glue antes de classificar a resposta `TABLE_NOT_FOUND` da sessão sem concessão como ocultação. As configurações padrão do Lake Formation foram conferidas ao final. A cobrança efetiva permanece pendente. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-11)
+
+## Evidências do LAB 12
+
+| Estado | Evidência |
+| --- | --- |
+| Planejado | Contrato de sinais e critérios de recuperação, adoção Terraform e CI/CD aprovados. [Roteiro](labs/LAB_12.md) · [ADR 0010](decisions/0010-observability-and-terraform-state.md) |
+| Implementado localmente | Observabilidade EMF do controlador, fluxo isolado, módulos Terraform, workflows GitHub e inventário de limpeza. |
+| Testado localmente | A suíte completa passou em 106 testes. `terraform fmt -check`, `terraform validate` nos dois módulos e `actionlint` nos dois workflows passaram. |
+| Provisionado na AWS | STS confirmou a conta esperada em Ohio. O pipeline incremental, três alarmes e três grupos de logs foram provisionados. O Terraform importou o workgroup publicador do LAB 11 com plano de zero alterações. O papel de deploy OIDC foi provisionado. |
+| Validado na AWS | Quatro execuções Step Functions, duas computações Glue, oito registros Silver e um alarme que transitou de `OK` para `ALARM` após a falha controlada. A falha preservou o ETag do checkpoint. A retomada promoveu a mesma tentativa e preservou a partição da segunda data. Sete eventos estruturados e quatro séries CloudWatch foram reconciliados. |
+
+A carga inicial levou 113,163 s, o manifesto repetido 0,319 s, a falha controlada 129,450 s e a retomada 0,883 s. O Glue reportou 327 DPU-segundos, aproximadamente US$ 0,04 em computação. A cobrança efetiva permanece pendente. A simulação IAM com contexto de Ohio permitiu a operação no alarme da bancada e a exclusão do lockfile. A política não concedeu alteração em um alarme alheio nem exclusão do estado. As evidências e o inventário de limpeza estão em `.certificates/lab12/lab12a/`, fora do Git. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-12)

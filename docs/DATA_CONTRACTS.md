@@ -128,3 +128,7 @@ A manifest contains `schema_version` and `objects`. Each object has `event_date`
 ## Governed products
 
 The Lab 11 sharing contract v1 exposes explicit Iceberg column allowlists per consumer. Fleet rows are scoped by `operator_id`, with one row per `event_date, operator_id, vehicle_id`. The route product exposes only `event_date, route_id, sample_count, distance_km`. The fixture assigns both operators to `route-a` on the first date and assigns the later observation to `route-b`. The nullable additive field `quality_status` stays outside the v1 consumer allowlists. [Lab 11](labs/LAB_11.md#contrato-v1)
+
+## Observability v1
+
+The incremental controller logs `schema_version`, `RunId`, `request_id`, `attempt`, `operation`, and `outcome`. Each committed promotion emits `PromotionTime` in milliseconds and `QuarantinedRecords` as a count limited to the affected dates. Both metrics use only the `RunId` dimension. Failed attempts and duplicate skips are observable as logs without promoting a checkpoint. [Lab 12](labs/LAB_12.md#contrato-de-observabilidade-v1)

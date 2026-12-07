@@ -21,6 +21,7 @@ credentials.*
 *.tfvars.json
 *.tfstate
 *.tfstate.*
+*.tfplan
 .terraform/
 crash.log
 
