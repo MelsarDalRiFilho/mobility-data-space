@@ -6,6 +6,12 @@ Plataforma de engenharia de dados para transporte coletivo e veículos conectado
 
 Garantir a conectividade de veículos conectados por meio de uma arquitetura em nuvem escalável e resiliente, capaz de suportar altos volumes de dados e mensagens em tempo real. A solução assegura segurança, confiabilidade na entrega das mensagens e roteamento imediato para monitoramento contínuo e alertas operacionais, além de estruturar um data lake em camadas (bronze, silver e gold) para evoluir os dados brutos até regras de negócio e consumo pelos usuários finais.
 
+### Arquitetura ilustrada
+
+[![Infográfico do Mobility Data Space. Mostra a ingestão por MQTT e replay, as camadas Bronze, Silver e Gold no S3, o reprocessamento incremental, o consumo governado e a operação.](docs/mobility-data-space-architecture.png)](docs/mobility-data-space-architecture.png)
+
+### Fluxo técnico
+
 ```mermaid
 ---
 config:
