@@ -1,6 +1,6 @@
 # Progresso
 
-**Registro de 7 de dezembro de 2026.** LABs 01 a 11 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo no Glue, as consultas no Athena, os pipelines Bronze → Silver e Silver → Gold, o reprocessamento incremental orquestrado e o compartilhamento de produtos Iceberg pelo Lake Formation. O simulador do LAB 02 foi executado localmente com 100 veículos.
+**Registro de 7 de dezembro de 2026.** Os 12 laboratórios foram concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo no Glue, as consultas no Athena, os pipelines Bronze → Silver e Silver → Gold, o reprocessamento incremental, o compartilhamento governado de produtos Iceberg e a recuperação monitorada pelo CloudWatch. O GitHub Actions validou o código e implantou a observabilidade via OIDC. O simulador do LAB 02 foi executado localmente com 100 veículos.
 
 | Laboratório | Estado |
 | --- | --- |
@@ -15,7 +15,7 @@
 | 09 · Gold e indicadores | Concluído. Provisionado e validado em `us-east-2` |
 | 10 · Incremental e orquestração | Concluído. Provisionado e validado em `us-east-2` |
 | 11 · Governança, Iceberg e Data Space | Concluído. Provisionado e validado em `us-east-2` |
-| 12 · Produção, observabilidade e IaC | Implementado, testado localmente e validado em `us-east-2`. Verificação dos workflows GitHub em andamento |
+| 12 · Produção, observabilidade e IaC | Concluído. Validado em `us-east-2` e no GitHub Actions |
 
 Estados usados para acompanhar a execução são **planejado**, **implementado localmente**, **testado localmente**, **provisionado na AWS**, **validado na AWS** e **concluído**.
 
@@ -228,8 +228,9 @@ O Athena registrou 33 execuções e 6.018 bytes lidos. Houve 21 execuções bem-
 | --- | --- |
 | Planejado | Contrato de sinais e critérios de recuperação, adoção Terraform e CI/CD aprovados. [Roteiro](labs/LAB_12.md) · [ADR 0010](decisions/0010-observability-and-terraform-state.md) |
 | Implementado localmente | Observabilidade EMF do controlador, fluxo isolado, módulos Terraform, workflows GitHub e inventário de limpeza. |
-| Testado localmente | A suíte completa passou em 106 testes. `terraform fmt -check`, `terraform validate` nos dois módulos e `actionlint` nos dois workflows passaram. |
+| Testado localmente | A suíte completa passou em 107 testes, incluindo 9 do LAB 12. `terraform fmt -check`, `terraform validate` nos dois módulos e `actionlint` nos dois workflows passaram. |
 | Provisionado na AWS | STS confirmou a conta esperada em Ohio. O pipeline incremental, três alarmes e três grupos de logs foram provisionados. O Terraform importou o workgroup publicador do LAB 11 com plano de zero alterações. O papel de deploy OIDC foi provisionado. |
 | Validado na AWS | Quatro execuções Step Functions, duas computações Glue, oito registros Silver e um alarme que transitou de `OK` para `ALARM` após a falha controlada. A falha preservou o ETag do checkpoint. A retomada promoveu a mesma tentativa e preservou a partição da segunda data. Sete eventos estruturados e quatro séries CloudWatch foram reconciliados. |
+| Concluído | O CI validou a suíte e os módulos Terraform. O workflow manual assumiu o papel temporário via OIDC e aplicou o plano de observabilidade. A relação de confiança usa o subject imutável do repositório com o ref exato de `main`. [CI](https://github.com/MelsarDalRiFilho/mobility-data-space/actions/runs/47881358826) · [Deploy OIDC](https://github.com/MelsarDalRiFilho/mobility-data-space/actions/runs/47881397569) |
 
-A carga inicial levou 113,163 s, o manifesto repetido 0,319 s, a falha controlada 129,450 s e a retomada 0,883 s. O Glue reportou 327 DPU-segundos, aproximadamente US$ 0,04 em computação. A cobrança efetiva permanece pendente. A simulação IAM com contexto de Ohio permitiu a operação no alarme da bancada e a exclusão do lockfile. A política não concedeu alteração em um alarme alheio nem exclusão do estado. As evidências e o inventário de limpeza estão em `.certificates/lab12/lab12a/`, fora do Git. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-12)
+A carga inicial levou 113,163 s, o manifesto repetido 0,319 s, a falha controlada 129,450 s e a retomada 0,883 s. O controlador mediu promoções de 400 ms e 327 ms, com zero registros em quarentena. O Glue reportou 327 DPU-segundos, aproximadamente US$ 0,04 em computação. A cobrança efetiva permanece pendente. A simulação IAM com contexto de Ohio permitiu a operação no alarme da bancada e a exclusão do lockfile, com acesso negado ao alarme alheio e à exclusão do estado. As evidências e o inventário de limpeza estão em `.certificates/lab12/lab12a/`, fora do Git. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-12)
