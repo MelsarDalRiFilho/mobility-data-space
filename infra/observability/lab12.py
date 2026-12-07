@@ -40,9 +40,13 @@ def cloud_scope(plan: Json) -> None:
             raise ValueError("Artifact is outside the dedicated Lab 12 scope")
 
 
-def deploy_role_spec(plan: Json, repository: str) -> Json:
+def deploy_role_spec(plan: Json, repository: str, subject_prefix: str | None = None) -> Json:
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
         raise ValueError("Expected GitHub repository as owner/name")
+    prefix = subject_prefix or f"repo:{repository}"
+    owner, repo = map(re.escape, repository.split("/"))
+    if prefix != f"repo:{repository}" and not re.fullmatch(rf"repo:{owner}@[1-9][0-9]*/{repo}@[1-9][0-9]*", prefix):
+        raise ValueError("OIDC subject prefix must identify the exact GitHub repository")
     run = plan["run_id"]
     account = plan["account"]
     name = f"mobility-lab12-{run}-deploy"
@@ -58,7 +62,7 @@ def deploy_role_spec(plan: Json, repository: str) -> Json:
         "trust": {"Version": "2012-10-17", "Statement": [{
             "Effect": "Allow", "Principal": {"Federated": arn}, "Action": "sts:AssumeRoleWithWebIdentity",
             "Condition": {"StringEquals": {f"{ISSUER}:aud": AUDIENCE,
-                                           f"{ISSUER}:sub": f"repo:{repository}:ref:refs/heads/main"}},
+                                           f"{ISSUER}:sub": f"{prefix}:ref:refs/heads/main"}},
         }]},
         "policy": {"Version": "2012-10-17", "Statement": [
             allow("s3:GetBucketLocation", bucket),
@@ -76,8 +80,8 @@ def deploy_role_spec(plan: Json, repository: str) -> Json:
     }
 
 
-def provision_deploy_role(plan: Json, repository: str) -> str:
-    spec = deploy_role_spec(plan, repository)
+def provision_deploy_role(plan: Json, repository: str, subject_prefix: str | None = None) -> str:
+    spec = deploy_role_spec(plan, repository, subject_prefix)
     provider = spec["trust"]["Statement"][0]["Principal"]["Federated"]
     arguments = ("--open-id-connect-provider-arn", provider)
     current = optional("iam", "get-open-id-connect-provider", *arguments, missing="NoSuchEntity")
@@ -89,6 +93,13 @@ def provision_deploy_role(plan: Json, repository: str) -> str:
         current = aws("iam", "get-open-id-connect-provider", *arguments)
     if current["Url"] != ISSUER or AUDIENCE not in current["ClientIDList"]:
         raise ValueError("GitHub OIDC provider does not advertise the approved AWS audience")
+    legacy = deploy_role_spec(plan, repository)
+    existing = optional("iam", "get-role", "--role-name", spec["role"], missing="NoSuchEntity")
+    if spec["trust"] != legacy["trust"] and existing and existing["Role"]["AssumeRolePolicyDocument"] == legacy["trust"]:
+        ensure_role(legacy, POLICY)
+        json_write("iam", "update-assume-role-policy", {
+            "RoleName": spec["role"], "PolicyDocument": json.dumps(spec["trust"]),
+        })
     ensure_role(spec, POLICY)
     return spec["role_arn"]
 
@@ -183,10 +194,14 @@ def main() -> int:
     plan_args = actions.add_parser("plan")
     plan_args.add_argument("--run-id", required=True)
     plan_args.add_argument("--repository", required=True)
+    plan_args.add_argument("--oidc-subject-prefix")
     for key in ("silver-state", "bronze-manifest", "telemetry", "wheels", "lab11-state"):
         plan_args.add_argument(f"--{key}", required=True, type=Path)
     for action in ("provision", "verify"):
         actions.add_parser(action).add_argument("--execute", required=True, action="store_true")
+    deploy_args = actions.add_parser("configure-deploy")
+    deploy_args.add_argument("--oidc-subject-prefix", required=True)
+    deploy_args.add_argument("--execute", required=True, action="store_true")
     actions.add_parser("cleanup-plan")
     args = parser.parse_args()
     state = args.state.resolve()
@@ -201,8 +216,10 @@ def main() -> int:
                            lab="12")
             require_fields(previous, {"account": plan["account"], "bucket": plan["bucket"]}, "Lab 11 evidence")
             adopt_name = workgroup(previous, "publisher")["Name"]
-            deploy_role_spec(plan, args.repository)
-            (state / "scope.json").write_bytes(dump({"workgroup": adopt_name, "repository": args.repository}))
+            deploy_role_spec(plan, args.repository, args.oidc_subject_prefix)
+            (state / "scope.json").write_bytes(dump({
+                "workgroup": adopt_name, "repository": args.repository, "oidc_subject_prefix": args.oidc_subject_prefix,
+            }))
             report = {"planned": True}
         else:
             plan = read_json(state / "plan.json")
@@ -225,9 +242,19 @@ def main() -> int:
                         resources = provision(plan, bucket, state)
                         (state / "pipeline.json").write_bytes(dump(resources))
                         adopt(plan, scope["workgroup"], state / "adoption", credentials)
-                        resources["deploy_role"] = provision_deploy_role(plan, scope["repository"])
+                        resources["deploy_role"] = provision_deploy_role(plan, scope["repository"],
+                                                                          scope.get("oidc_subject_prefix"))
                         (state / "resources.json").write_bytes(dump({**resources, **monitors}))
                         report = {"provisioned": True, "alarms": len(monitors["alarms"])}
+                    elif args.action == "configure-deploy":
+                        scope_file = state / "scope.json"
+                        scope = read_json(scope_file)
+                        role = provision_deploy_role(plan, scope["repository"], args.oidc_subject_prefix)
+                        if role != read_json(state / "resources.json")["deploy_role"]:
+                            raise ValueError("OIDC role differs from the approved inventory")
+                        scope["oidc_subject_prefix"] = args.oidc_subject_prefix
+                        scope_file.write_bytes(dump(scope))
+                        report = {"deploy_trust_configured": True}
                     else:
                         resources = read_json(state / "resources.json")
                         report = publication_checks(plan, resources, bucket, state)

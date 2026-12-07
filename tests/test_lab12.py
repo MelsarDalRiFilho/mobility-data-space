@@ -37,6 +37,16 @@ def test_oidc_role_locks_repository_and_only_deletes_lockfile(plan):
     assert "athena:" not in str(spec["policy"])
 
 
+def test_immutable_github_subject_preserves_repository_and_branch_scope(plan):
+    spec = deploy_role_spec(plan, "owner/mobility-data-space", "repo:owner@12/mobility-data-space@34")
+    conditions = spec["trust"]["Statement"][0]["Condition"]["StringEquals"]
+    assert conditions["token.actions.githubusercontent.com:sub"] == (
+        "repo:owner@12/mobility-data-space@34:ref:refs/heads/main"
+    )
+    with pytest.raises(ValueError, match="exact GitHub repository"):
+        deploy_role_spec(plan, "owner/mobility-data-space", "repo:owner@12/unrelated@34")
+
+
 @pytest.mark.parametrize("actions", [["delete"], ["delete", "create"], ["create", "delete"]])
 def test_terraform_cannot_delete_or_replace_alarms(actions):
     with pytest.raises(ValueError, match="Unexpected Terraform action"):

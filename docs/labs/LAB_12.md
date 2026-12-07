@@ -63,7 +63,8 @@ lab12_state=.certificates/lab12/example12
 .venv/bin/python -m infra.observability.lab12 --state "$lab12_state" plan \
   --run-id example12 --repository "$LAB12_REPOSITORY" --silver-state "$LAB08_STATE" \
   --bronze-manifest "$LAB05_MANIFEST" --telemetry "$LAB04_TELEMETRY" \
-  --wheels "$LAB12_WHEELS" --lab11-state "$LAB11_STATE"
+  --wheels "$LAB12_WHEELS" --lab11-state "$LAB11_STATE" \
+  --oidc-subject-prefix "${LAB12_OIDC_PREFIX:-}"
 .venv/bin/python -m infra.observability.lab12 --state "$lab12_state" provision --execute
 .venv/bin/python -m infra.observability.lab12 --state "$lab12_state" verify --execute
 .venv/bin/python -m infra.observability.lab12 --state "$lab12_state" cleanup-plan
@@ -83,7 +84,9 @@ fields @timestamp, request_id, attempt, operation, outcome, PromotionTime, Quara
 
 ## GitHub Actions
 
-O CI executa pytest e valida ambos os módulos Terraform. O workflow manual de `main` usa OIDC para obter uma sessão temporária e aplicar o plano de observabilidade verificado. Configure no repositório as variáveis `LAB12_ACCOUNT`, `LAB12_BUCKET`, `LAB12_RUN_ID` e `LAB12_ROLE_ARN` com os valores privados do inventário. A revisão AWS do papel cobre a confiança no repositório e na branch, ações sobre os alarmes e grupos desta execução e acesso ao objeto do estado e seu lock. A ativação no GitHub depende de publicar os workflows e configurar as variáveis no repositório. [GitHub OIDC na AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+O CI executa pytest e valida ambos os módulos Terraform. O workflow manual de `main` usa OIDC para obter uma sessão temporária e aplicar o plano de observabilidade verificado. Configure no repositório as variáveis `LAB12_ACCOUNT`, `LAB12_BUCKET`, `LAB12_RUN_ID` e `LAB12_ROLE_ARN` com os valores privados do inventário. A revisão AWS do papel cobre a confiança no repositório e na branch, ações sobre os alarmes e grupos desta execução e acesso ao objeto do estado e seu lock. [GitHub OIDC na AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+
+Para um repositório que usa o subject imutável padrão, consulte `gh api "repos/$LAB12_REPOSITORY/actions/oidc/customization/sub"` e passe o valor de `sub_claim_prefix` em `LAB12_OIDC_PREFIX`. O IAM exige esse prefixo com os IDs do proprietário e do repositório, seguido de `:ref:refs/heads/main`. Para atualizar uma relação de confiança legada já provisionada nesta bancada, use `configure-deploy --oidc-subject-prefix "$LAB12_OIDC_PREFIX" --execute` no mesmo estado. [Subjects OIDC imutáveis](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims)
 
 ## Custos e limpeza
 
