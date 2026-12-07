@@ -6,7 +6,78 @@ Plataforma de engenharia de dados para transporte coletivo e veículos conectado
 
 Garantir a conectividade de veículos conectados por meio de uma arquitetura em nuvem escalável e resiliente, capaz de suportar altos volumes de dados e mensagens em tempo real. A solução assegura segurança, confiabilidade na entrega das mensagens e roteamento imediato para monitoramento contínuo e alertas operacionais, além de estruturar um data lake em camadas (bronze, silver e gold) para evoluir os dados brutos até regras de negócio e consumo pelos usuários finais.
 
-![Diagrama de arquitetura](./docs/mobily_data_space.png)
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 20
+    rankSpacing: 28
+    padding: 10
+    subGraphTitleMargin:
+      top: 6
+      bottom: 12
+---
+flowchart TB
+    accTitle: Arquitetura do Mobility Data Space
+    accDescr: A telemetria entra por MQTT ou pelo ensaio de replay. O data lake passa por Bronze, Silver e Gold. Um fluxo incremental recompõe partições e publica um checkpoint. Athena serve consultas e produtos Iceberg governados. CloudWatch monitora o fluxo e GitHub Actions implanta a observabilidade.
+
+    subgraph ingest["Fontes e ingestão"]
+        direction LR
+        simulator["Simulador de veículos"] -->|"MQTT sobre TLS · X.509"| iot["AWS IoT Core<br/>Rules Engine"]
+        iot --> firehose["Amazon Data Firehose<br/>Direct PUT · Lab 04"]
+        replay["Replay da amostra<br/>Lab 10"] --> direct["Firehose<br/>Direct PUT"]
+        replay --> kinesis["Kinesis Data Streams"]
+        kinesis --> from_kinesis["Firehose<br/>Origem Kinesis"]
+        kinesis --> consumer["Lambda<br/>Consumidor independente"]
+    end
+
+    subgraph lake["Data lake no S3"]
+        direction LR
+        registry["Cadastros CSV<br/>GTFS Schedule"] --> bronze[("Bronze<br/>Telemetria e referências")]
+        bronze --> silver_job["Glue ETL · PySpark<br/>Validação e deduplicação"]
+        silver_job --> silver[("Silver<br/>Parquet por data UTC")]
+        silver_job --> quarantine[("Quarentena<br/>Registros rejeitados")]
+        silver -->|"Glue · Spark SQL"| gold[("Gold<br/>Fatos e dimensões")]
+    end
+
+    subgraph incremental["Orquestração incremental"]
+        direction LR
+        manifest["Manifesto Bronze<br/>SHA-256"] --> eventbridge["EventBridge"]
+        eventbridge --> workflow["Step Functions"]
+        workflow --> recompute["AWS Glue<br/>Datas afetadas"]
+        recompute --> control["Lambda<br/>Controle"]
+        control --> checkpoint[("Checkpoint S3<br/>ETag · Silver e Gold")]
+        workflow -->|"Falha"| notification["Amazon SNS → Amazon SQS"]
+    end
+
+    subgraph serving["Consumo governado"]
+        direction LR
+        catalog["Glue Data Catalog<br/>Bronze, Silver e Gold"] --> athena["Amazon Athena<br/>Workgroups isolados"]
+        publication["Publicação no Athena<br/>MERGE e esquema"] --> iceberg[("Iceberg v2 no S3<br/>Frota, rotas e snapshots")]
+        iceberg --> catalog
+        governance["AWS Lake Formation<br/>Filtros por linha e coluna"] -.-> athena
+        athena --> participants["Consumidores<br/>Papéis IAM temporários"]
+    end
+
+    subgraph operations["Operação"]
+        direction LR
+        actions["GitHub Actions<br/>CI e deploy manual"] -->|"OIDC · sessão temporária"| terraform["Terraform<br/>Recursos de observabilidade"]
+        terraform --> cloudwatch["Amazon CloudWatch<br/>Logs, métricas e alarmes"]
+        telemetry["Step Functions e Lambda<br/>Execuções e promoções"] -.-> cloudwatch
+    end
+
+    ingest -->|"Firehose → Bronze em NDJSON/GZIP"| lake
+    lake -->|"Manifestos e arquivos por data"| incremental
+    incremental ~~~ serving
+    serving ~~~ operations
+
+    classDef storage fill:#e0f3ed,stroke:#317569,color:#153b34
+    classDef controlPlane fill:#e7eefc,stroke:#47669d,color:#182e53
+    class bronze,silver,gold,quarantine,checkpoint,iceberg storage
+    class eventbridge,workflow,control,governance,terraform,cloudwatch controlPlane
+```
+
+O Lab 10 compara as duas rotas de entrega com o mesmo lote de replay. O Lab 11 usa uma amostra sintética no grão Gold para validar os produtos Iceberg. A figura apresenta os fluxos validados nos laboratórios. [Arquitetura detalhada](docs/ARCHITECTURE.md) · [Estado operacional](docs/PROGRESS.md#pausa-operacional-em-7-de-dezembro-de-2026)
 
 ### Responsabilidade de cada componente
 
