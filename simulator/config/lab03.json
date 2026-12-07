@@ -1,0 +1,23 @@
+{
+  "seed": 303,
+  "start_time": "2026-12-06T12:00:00Z",
+  "duration_seconds": 30,
+  "interval_seconds": 10,
+  "fault_probability": 1,
+  "invalid_probability": 0,
+  "duplicate_probability": 0,
+  "delay_probability": 0,
+  "max_delay_seconds": 1,
+  "operators": [
+    {
+      "id": "operator-01",
+      "routes": ["route-01"],
+      "fleet": {"diesel_bus": 1, "electric_bus": 0, "electric_train": 0}
+    },
+    {
+      "id": "operator-02",
+      "routes": ["route-02"],
+      "fleet": {"diesel_bus": 0, "electric_bus": 1, "electric_train": 0}
+    }
+  ]
+}

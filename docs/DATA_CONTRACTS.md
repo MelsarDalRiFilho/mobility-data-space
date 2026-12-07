@@ -1,6 +1,6 @@
 # Contratos de dados
 
-Especificação preliminar v1. Os schemas JSON executáveis e os testes começam no LAB 02. Campos do contrato e valores enumerados são expressos em inglês.
+Os contratos executáveis de [telemetria](../schemas/v1/vehicle_telemetry.json), [eventos](../schemas/v1/vehicle_events.json) e [configuração](../schemas/v1/simulation_config.json) usam JSON Schema Draft 2020-12. Os datasets dos laboratórios posteriores permanecem especificados nesta página. Campos do contrato e valores enumerados são expressos em inglês.
 
 ## Message routing
 
@@ -62,6 +62,12 @@ Null denotes an unavailable or inapplicable measurement, never a numeric zero. C
 
 Version schemas by dataset and contract version. Evaluate backward compatibility for additive changes and use a new major version for incompatible semantics. Represent cross-reference keys and effective timestamps in the schemas before exposing each dataset.
 
-## Configuração prevista do simulador
+## Local delivery metadata
 
-Usar arquivo externo com contagem, operadores, tipos, intervalo, duração, seed, probabilidades de falha, invalidez e duplicação, além da distribuição de atraso. Usar uma origem de tempo explícita para reprodução. Modelar estados como deslocamento, parada e embarque, com velocidade, portas, ocupação, odômetro e consumo relacionados a esses estados. Controlar o tamanho dos experimentos AWS independentemente da frota de referência.
+Each NDJSON line contains the `dataset`, `mqtt_topic`, UTC `sent_time`, `is_duplicate`, `validation_errors`, and `payload`. The dataset schema validates `payload`. An empty `validation_errors` array means the payload passed validation. A duplicate keeps the original payload and event ID and has a later simulated send time. The current fault generator uses `event_type=fault` and `severity=warning` or `critical`.
+
+O [LAB 02](labs/LAB_02.md) documenta a configuração externa, a reprodução e os parâmetros para gerar atrasos, duplicatas e registros inválidos.
+
+## MQTT transport v1
+
+Publish the validated `payload` as UTF-8 JSON directly to its matching `mqtt_topic`. The receiver can correlate the topic and `event_id` with the simulated delivery. Use MQTT 5 with QoS 1, clean start and retain disabled in the LAB 03 verification. A retransmission may carry the same `event_id` and payload. The exercise caps application payloads at 5,000 bytes. The connection uses TLS with the AWS IoT ATS endpoint and an individual X.509 client certificate. [LAB 03](labs/LAB_03.md)

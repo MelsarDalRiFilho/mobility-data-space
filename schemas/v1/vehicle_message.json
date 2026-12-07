@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mobility-data-space.example/schemas/v1/vehicle_message.json",
+  "title": "Vehicle message envelope v1",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "operator_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "vehicle_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "vehicle_type": {
+      "enum": [
+        "bus",
+        "train"
+      ]
+    },
+    "propulsion_type": {
+      "enum": [
+        "diesel",
+        "electric"
+      ]
+    },
+    "route_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "trip_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "event_id",
+    "schema_version",
+    "event_time",
+    "operator_id",
+    "vehicle_id",
+    "vehicle_type",
+    "propulsion_type",
+    "route_id",
+    "trip_id"
+  ],
+  "if": {
+    "properties": {
+      "route_id": {
+        "type": "null"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "trip_id": {
+        "type": "null"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "trip_id": {
+        "type": "string"
+      }
+    }
+  }
+}

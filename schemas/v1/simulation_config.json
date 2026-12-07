@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mobility-data-space.example/schemas/v1/simulation_config.json",
+  "title": "Vehicle simulator configuration v1",
+  "type": "object",
+  "properties": {
+    "seed": {
+      "type": "integer"
+    },
+    "start_time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "duration_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "interval_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fault_probability": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "invalid_probability": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "duplicate_probability": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "delay_probability": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "max_delay_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "operators": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "routes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          "fleet": {
+            "type": "object",
+            "properties": {
+              "diesel_bus": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "electric_bus": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "electric_train": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "diesel_bus",
+              "electric_bus",
+              "electric_train"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "routes",
+          "fleet"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "seed",
+    "start_time",
+    "duration_seconds",
+    "interval_seconds",
+    "fault_probability",
+    "invalid_probability",
+    "duplicate_probability",
+    "delay_probability",
+    "max_delay_seconds",
+    "operators"
+  ],
+  "additionalProperties": false
+}

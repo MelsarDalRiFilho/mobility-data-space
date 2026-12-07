@@ -19,3 +19,22 @@ lab01-test:
 
 lab01-identity:
 	bash infra/cli/lab01.sh identity
+
+.PHONY: lab02-setup lab02-test
+
+lab02-setup: lab01-setup
+	"$(VENV_PYTHON)" -m pip --no-cache-dir install -r requirements.txt
+	"$(VENV_PYTHON)" -m pip --no-cache-dir check
+
+lab02-test:
+	PYTHONPATH=simulator/src "$(VENV_PYTHON)" -m pytest simulator/tests
+
+.PHONY: lab03-setup lab03-test
+
+lab03-setup: lab02-setup
+	"$(VENV_PYTHON)" -m pip --no-cache-dir install -r simulator/requirements-iot.txt
+	"$(VENV_PYTHON)" -m pip --no-cache-dir check
+
+lab03-test:
+	bash -n infra/cli/lab03.sh
+	PYTHONPATH=simulator/src "$(VENV_PYTHON)" -m pytest tests/test_lab03_mqtt.py tests/test_lab03.py

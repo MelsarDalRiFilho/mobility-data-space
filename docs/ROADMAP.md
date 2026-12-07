@@ -2,7 +2,7 @@
 
 Execute um laboratório por vez, após aprovação do plano. Qualquer mudança em recursos AWS exige autorização específica. Cada laboratório termina com evidências e atualização do [progresso](PROGRESS.md).
 
-Plano em revisão: [LAB 01](labs/LAB_01.md). Os objetivos e critérios abaixo definem o escopo completo.
+Laboratórios com documentação de execução: [LAB 01](labs/LAB_01.md), [LAB 02](labs/LAB_02.md) e [LAB 03](labs/LAB_03.md). Os objetivos e critérios abaixo definem o escopo completo.
 
 ## LAB 01 — Ambiente e infraestrutura
 

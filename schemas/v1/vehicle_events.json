@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mobility-data-space.example/schemas/v1/vehicle_events.json",
+  "title": "Vehicle events v1",
+  "$ref": "vehicle_message.json",
+  "properties": {
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "severity": {
+      "enum": [
+        "warning",
+        "critical"
+      ]
+    },
+    "fault_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    }
+  },
+  "required": [
+    "event_type",
+    "severity",
+    "fault_code"
+  ],
+  "if": {
+    "properties": {
+      "event_type": {
+        "const": "fault"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "fault_code": {
+        "type": "string"
+      }
+    }
+  },
+  "unevaluatedProperties": false
+}

@@ -1,0 +1,63 @@
+{
+  "seed": 42,
+  "start_time": "2026-12-06T12:00:00Z",
+  "duration_seconds": 120,
+  "interval_seconds": 10,
+  "fault_probability": 0.025,
+  "invalid_probability": 0.03,
+  "duplicate_probability": 0.05,
+  "delay_probability": 0.15,
+  "max_delay_seconds": 45,
+  "operators": [
+    {
+      "id": "operator-01",
+      "routes": [
+        "route-01",
+        "route-02",
+        "route-03",
+        "route-04",
+        "route-05",
+        "route-06",
+        "route-07"
+      ],
+      "fleet": {
+        "diesel_bus": 20,
+        "electric_bus": 10,
+        "electric_train": 4
+      }
+    },
+    {
+      "id": "operator-02",
+      "routes": [
+        "route-08",
+        "route-09",
+        "route-10",
+        "route-11",
+        "route-12",
+        "route-13",
+        "route-14"
+      ],
+      "fleet": {
+        "diesel_bus": 20,
+        "electric_bus": 10,
+        "electric_train": 3
+      }
+    },
+    {
+      "id": "operator-03",
+      "routes": [
+        "route-15",
+        "route-16",
+        "route-17",
+        "route-18",
+        "route-19",
+        "route-20"
+      ],
+      "fleet": {
+        "diesel_bus": 20,
+        "electric_bus": 10,
+        "electric_train": 3
+      }
+    }
+  ]
+}

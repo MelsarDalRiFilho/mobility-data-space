@@ -31,4 +31,4 @@ Aplique Spec-Driven Development, modularidade, type hints, validação versionad
 | `sql/{ddl,analytics,quality}/`, `data/{samples,reference}/` | SQL e dados sintéticos de exemplo/referência |
 | `scripts/`, `tests/` | Operação e testes transversais |
 
-Diretórios futuros foram preparados localmente. O Git passa a registrar cada diretório quando receber seu primeiro arquivo. O Makefile e o `requirements.txt` serão introduzidos após a aprovação do LAB 01, com comandos e dependências efetivamente usados.
+Diretórios futuros foram preparados localmente. O Git passa a registrar cada diretório quando receber seu primeiro arquivo. O Makefile define os comandos dos laboratórios implementados e o `requirements.txt` lista as dependências do simulador e dos testes do LAB 02.

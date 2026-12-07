@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mobility-data-space.example/schemas/v1/vehicle_telemetry.json",
+  "title": "Vehicle telemetry v1",
+  "$ref": "vehicle_message.json",
+  "properties": {
+    "latitude_deg": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -90,
+      "maximum": 90
+    },
+    "longitude_deg": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -180,
+      "maximum": 180
+    },
+    "speed_kmh": {
+      "type": "number",
+      "minimum": 0
+    },
+    "odometer_km": {
+      "type": "number",
+      "minimum": 0
+    },
+    "operating_hours": {
+      "type": "number",
+      "minimum": 0
+    },
+    "engine_temperature_c": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "fuel_consumed_l": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "energy_consumed_kwh": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "passenger_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "door_state": {
+      "enum": [
+        "open",
+        "closed",
+        null
+      ]
+    }
+  },
+  "required": [
+    "latitude_deg",
+    "longitude_deg",
+    "speed_kmh",
+    "odometer_km",
+    "operating_hours",
+    "engine_temperature_c",
+    "fuel_consumed_l",
+    "energy_consumed_kwh",
+    "passenger_count",
+    "door_state"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "latitude_deg": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "longitude_deg": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "longitude_deg": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "propulsion_type": {
+            "const": "diesel"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "energy_consumed_kwh": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "fuel_consumed_l": {
+            "type": "null"
+          },
+          "engine_temperature_c": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "unevaluatedProperties": false
+}

@@ -14,6 +14,10 @@ Em `us-east-2`, o teste foi estimado em **menos de US$ 0,01**, antes de impostos
 
 A referência mensal é US$ 10. Propor alertas de custo real em US$ 5 e US$ 8 e de previsão em US$ 10, se houver histórico suficiente para previsão. AWS Budgets informa desvios com atraso de faturamento e pode haver consumo adicional após o limite. A criação do orçamento, a escolha dos destinatários e a ativação de tags de custo dependem de aprovação. [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
 
+## Estimativa LAB 03
+
+Em Ohio (`us-east-2`), estime **menos de US$ 0,01** antes de créditos e impostos para uma execução de bancada. O cenário padrão publica 12 registros. A margem do orçamento usa até 500 unidades faturáveis de mensagens, 150 minutos de conexão e 100 operações de registro ou Shadow. As tarifas públicas regionais são US$ 1,00 por milhão de unidades de mensagens no primeiro patamar, US$ 0,08 por milhão de minutos e US$ 1,25 por milhão de operações. O subtotal com essas premissas é US$ 0,000637. A cobrança conta publicações e entregas em unidades de tamanho aplicáveis e pode variar com o número de assinantes. O exercício usa apenas IoT Core e o valor observado será registrado após a execução. [Catálogo público da AWS para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSIoT/current/us-east-2/index.json) · [Medição do IoT Core](https://aws.amazon.com/iot-core/pricing/)
+
 ## Controle por fase
 
 - Nos laboratórios de ingestão, usar poucos veículos, duração e frequência limitadas. Estimar mensagens IoT, ações, bytes faturáveis do Firehose, frequência de gravações S3 e logs.
