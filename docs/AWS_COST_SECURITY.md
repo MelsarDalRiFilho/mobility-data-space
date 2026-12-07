@@ -41,3 +41,7 @@ O catálogo regional do Athena em Ohio publica US$ 5 por TB lido. O Athena arred
 - Para Kinesis, estimar o modo de capacidade escolhido, o volume de leitura, retenção, fan-out e duração do teste. Aprovar antes de ligar o stream.
 - Planejar retenção para Bronze, quarentena, resultados Athena e logs. Documentar custos adicionais de KMS, versões de objetos, snapshots Iceberg e serviços de observabilidade quando introduzidos.
 - Registrar uso, estimativa, custo observado e recursos criados em cada laboratório. Definir a limpeza previamente. Excluir somente os recursos criados no laboratório e somente após autorização explícita.
+
+## Estimativa LAB 08
+
+Em Ohio, a tarifa `USE2-ETL-DPU-Hour` para o Glue 5.0 Standard é de US$ 0,44 por DPU-hora, com mínimo faturável de um minuto. Dois workers G.1X por cinco minutos estimam **US$ 0,0733 de computação por tentativa**. S3 Standard, requisições, CloudWatch Logs e objetos ou acessos ao catálogo acrescentam consumo conforme o uso e as franquias da conta. A etapa local custa US$ 0 em serviços AWS. [Catálogo Glue para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/us-east-2/index.json) · [Preços do Glue](https://aws.amazon.com/glue/pricing/)

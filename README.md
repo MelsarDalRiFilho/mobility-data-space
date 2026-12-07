@@ -80,6 +80,10 @@ O LAB 06 usa o manifesto Bronze para registrar quatro tabelas externas no Glue e
 
 O LAB 07 usa o catálogo explícito do Glue para consultar Bronze, verificar filtros de partição e comparar JSON/GZIP e Parquet. Execute `make lab07-setup` e `make lab07-test` na raiz com Python 3.10+ e GNU Make. A execução está em `infra/athena/`, as consultas em `sql/analytics/lab07/` e os testes pytest em `tests/test_lab07.py`. [Roteiro do LAB 07](docs/labs/LAB_07.md)
 
+## Glue ETL e camada Silver
+
+Na raiz, execute `make lab08-setup` para instalar as dependências locais e `make lab08-test` para testar o PySpark com Java 11 ou 17. O pipeline está em `pipelines/silver/`, os comandos da AWS em `infra/glue/`, as amostras cadastrais em `data/samples/lab05/` e os testes em `tests/test_lab08.py`. O roteiro inclui os comandos de planejamento, provisionamento e verificação. [Roteiro do LAB 08](docs/labs/LAB_08.md)
+
 ## Documentação
 
 | Documento | Conteúdo |

@@ -66,3 +66,12 @@ lab07-setup: lab06-setup
 
 lab07-test:
 	"$(VENV_PYTHON)" -m pytest tests/test_lab07.py
+
+.PHONY: lab08-setup lab08-test
+
+lab08-setup: lab07-setup
+	"$(VENV_PYTHON)" -m pip --no-cache-dir install pyspark==3.5.4
+	"$(VENV_PYTHON)" -m pip --no-cache-dir check
+
+lab08-test:
+	SPARK_LOCAL_IP=127.0.0.1 PYSPARK_PYTHON="$(abspath $(VENV_PYTHON))" PYTHONPATH=simulator/src "$(VENV_PYTHON)" -m pytest tests/test_lab08.py

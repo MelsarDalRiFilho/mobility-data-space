@@ -1,6 +1,6 @@
 # Progresso
 
-**Registro de 7 de dezembro de 2026.** LABs 01 a 07 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo Bronze no AWS Glue e as consultas no Athena. O simulador do LAB 02 foi executado localmente com 100 veículos.
+**Registro de 7 de dezembro de 2026.** LABs 01 a 08 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo Bronze no AWS Glue, as consultas no Athena e o pipeline Bronze → Silver. O simulador do LAB 02 foi executado localmente com 100 veículos.
 
 | Laboratório | Estado |
 | --- | --- |
@@ -11,7 +11,7 @@
 | 05 · Data Lake Bronze | Concluído. Provisionado e validado em `us-east-2` |
 | 06 · Glue Data Catalog e Crawlers | Concluído. Provisionado e validado em `us-east-2` |
 | 07 · Amazon Athena | Concluído. Provisionado e validado em `us-east-2` |
-| 08 · Glue ETL e Silver | Planejado |
+| 08 · Glue ETL e Silver | Concluído. Provisionado e validado em `us-east-2` |
 | 09 · Gold e indicadores | Planejado |
 | 10 · Incremental e orquestração | Planejado |
 | 11 · Governança, Iceberg e Data Space | Planejado |
@@ -72,7 +72,7 @@ O bucket e o objeto continuam disponíveis. A estimativa do teste em Ohio é inf
 
 ## Pendências
 
-Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06 e 07 quando estiver disponível. A remoção de recursos e a abertura do LAB 08 dependem de autorização específica.
+Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06, 07 e 08 quando estiver disponível. A remoção de recursos e a abertura do LAB 09 dependem de autorização específica.
 
 ## Evidências do LAB 03
 
@@ -154,3 +154,20 @@ O Glue devolveu o nome da função em `get-crawler` e o estado `COMPLETED` em `l
 | Filtro de partição ausente | 0 | 473 ms | 611 ms |
 
 O primeiro `EXPLAIN` omitiu as chaves no plano porque a projeção incluía apenas `event_id`. Projetar as chaves exibiu `arrival_date=2026-12-07` e `hour=02` como chaves de partição. A retomada confirmou os mesmos quatro IDs das instruções já validadas. O custo AWS estimado ficou abaixo de US$ 0,01 e a cobrança efetiva está pendente. Os tempos observados correspondem a um único ensaio de bancada. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-07)
+
+## Evidências do LAB 08
+
+| Estado | Evidência |
+| --- | --- |
+| Planejado | Escopo, contrato, critérios, custo e execução na AWS aprovados. [Roteiro](labs/LAB_08.md) · [ADR 0006](decisions/0006-silver-manifest-batch.md) |
+| Implementado localmente | Validação do lote por SHA-256, normalização UTC, enriquecimento por cadastro, deduplicação e quarentena, escrita e releitura Parquet, CLI de provisionamento, execução e publicação explícita do catálogo. |
+| Testado localmente | `make lab08-setup` e `pip check` passaram, assim como três testes do LAB 08 e 76 dos laboratórios anteriores. A amostra sintética reconciliou 12 entradas em 3 registros Silver, 1 duplicata e 8 registros em quarentena, com 2 partições UTC. A releitura local do manifesto real reconciliou 7 entradas em 6 registros Silver e 1 duplicata. |
+| Provisionado na AWS | STS confirmou a conta esperada em Ohio com sessão temporária. Três artefatos foram gravados e conferidos com SSE-S3. A função dedicada e o job Glue 5.0 foram conferidos antes do início da execução. |
+| Validado na AWS | A execução final terminou em `SUCCEEDED` após 113 segundos e informou 226 DPU-segundos. O job releu o Parquet e conferiu 7 entradas, 6 registros Silver, 1 duplicata e 0 rejeições. O S3 tinha um Parquet Snappy com SSE-S3 de 10.747 bytes na partição `event_date=2026-12-06`. A tabela externa `vehicle_telemetry` e a partição foram verificadas no Glue Data Catalog. |
+| Concluído | `provision`, `start` e `verify` retornaram código 0 na execução final. Os planos, logs, inventários e a reconciliação estão em `.certificates/lab08/`, fora do Git. |
+
+A primeira tentativa chegou ao commit do Parquet e falhou com `AccessDenied` durante a listagem do marcador EMRFS. Foi inventariado um arquivo parcial de 10.747 bytes. O Glue informou 78 segundos de execução e 157 DPU-segundos. A segunda tentativa permitiu o marcador do próprio run e encontrou o mesmo erro no commit. O Glue informou 97 segundos e 194 DPU-segundos, com um arquivo parcial de 10.747 bytes. O plano seguinte inclui as sondagens dos diretórios ancestrais e da raiz do bucket usadas pelo EMRFS.
+
+A terceira tentativa confirmou a gravação e a releitura de seis registros, os totais da reconciliação e a criptografia do relatório no S3. O Glue marcou a execução como falha ao capturar `SystemExit: 0` do script. Foram informados 104 segundos e 208 DPU-segundos. O ponto de entrada passou a retornar normalmente em caso de sucesso e a propagar falhas.
+
+As quatro execuções registraram 785 DPU-segundos ao todo, equivalentes a cerca de US$ 0,096 em computação Glue pela tarifa regional. A cobrança efetiva e eventuais custos de S3 e CloudWatch ainda não foram medidos. Os prefixos das três tentativas anteriores constam do inventário privado para a limpeza autorizada. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-08)
