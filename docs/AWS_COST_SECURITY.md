@@ -30,6 +30,10 @@ O catálogo regional de Ohio indica US$ 0,023 por GB-mês em S3 Standard no prim
 
 O catálogo regional do Glue em Ohio publica US$ 0,44 por DPU-hora para crawler. A AWS cobra pelo tempo de execução com mínimo de dez minutos. Para uma execução de até dez minutos com 2 DPUs, o subtotal é US$ 0,1467, antes de impostos e créditos. O catálogo tem franquias mensais de um milhão de objetos e um milhão de acessos. O ensaio também pode gerar requisições S3 e logs CloudWatch. A etapa local custa US$ 0. [Catálogo Glue para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/us-east-2/index.json) · [Preços do Glue](https://aws.amazon.com/glue/pricing/) · [Cobrança mínima](https://aws.amazon.com/glue/faqs/)
 
+## Estimativa LAB 07
+
+O catálogo regional do Athena em Ohio publica US$ 5 por TB lido. O Athena arredonda os bytes e aplica mínimo de 10 MB por consulta que lê dados. O workgroup define limite de 10 MiB por consulta. Com até 12 instruções e resultados de poucos KiB, a estimativa fica abaixo de **US$ 0,01**, antes de impostos e créditos, incluindo pequeno volume de operações S3 e excluindo cobranças específicas de controles preexistentes da conta. A etapa local custa US$ 0. [Catálogo Athena para Ohio](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonAthena/current/us-east-2/index.json) · [Preços Athena](https://aws.amazon.com/athena/pricing/)
+
 ## Controle por fase
 
 - Nos laboratórios de ingestão, usar poucos veículos, duração e frequência limitadas. Estimar mensagens IoT, ações, bytes faturáveis do Firehose, frequência de gravações S3 e logs.

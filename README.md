@@ -51,6 +51,10 @@ O LAB 05 reúne telemetria bruta, cadastros CSV e GTFS Schedule no S3 e usa um m
 
 O LAB 06 usa o manifesto Bronze para registrar quatro tabelas externas no Glue e compara a telemetria declarada com a versão descoberta por um crawler. Execute `make lab06-setup` e `make lab06-test` na raiz com Python 3.10+ e GNU Make. O código está em `infra/glue/` e os testes pytest em `tests/test_lab06.py`. [Roteiro do LAB 06](docs/labs/LAB_06.md)
 
+## Consultas Bronze no Amazon Athena
+
+O LAB 07 usa o catálogo explícito do Glue para consultar Bronze, verificar filtros de partição e comparar JSON/GZIP e Parquet. Execute `make lab07-setup` e `make lab07-test` na raiz com Python 3.10+ e GNU Make. A execução está em `infra/athena/`, as consultas em `sql/analytics/lab07/` e os testes pytest em `tests/test_lab07.py`. [Roteiro do LAB 07](docs/labs/LAB_07.md)
+
 ## Documentação
 
 | Documento | Conteúdo |

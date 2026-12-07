@@ -47,6 +47,8 @@ O LAB 06 registra tabelas externas da telemetria e dos três cadastros no banco 
 
 **Gold.** Usar Spark SQL, fatos e dimensões onde aplicável. Catalogar e consultar pelo Athena usando workgroup com resultado dedicado. Documentar fórmula, unidade, granularidade e dados mínimos para cada indicador antes de publicá-lo. Disponibilidade e MTBF dependem de intervalos de operação e falha. MTTR exige timestamps da abertura/recuperação pertinentes. Custo/km exige preços e custos atribuíveis, e ocupação percentual exige capacidade de referência. Conceitos de Iceberg e governança entram no LAB 11.
 
+O LAB 07 usa um workgroup Athena com limite por consulta e resultados SSE-S3. O banco de exercício registra uma tabela externa JSON e uma tabela CTAS Parquet sobre a projeção da amostra. As consultas analíticas usam o banco Bronze por contrato. [Roteiro do LAB 07](labs/LAB_07.md) · [ADR 0005](decisions/0005-athena-bronze-experiment.md)
+
 ## Evolução de streaming
 
 ```mermaid

@@ -1,6 +1,6 @@
 # Progresso
 
-**Registro de 7 de dezembro de 2026.** LABs 01 a 06 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256 e o catálogo Bronze no AWS Glue. O simulador do LAB 02 foi executado localmente com 100 veículos.
+**Registro de 7 de dezembro de 2026.** LABs 01 a 07 concluídos. Em `us-east-2`, foram validados a entrega de telemetria pelo Firehose, a releitura Bronze com manifesto SHA-256, o catálogo Bronze no AWS Glue e as consultas no Athena. O simulador do LAB 02 foi executado localmente com 100 veículos.
 
 | Laboratório | Estado |
 | --- | --- |
@@ -10,7 +10,7 @@
 | 04 · Amazon Data Firehose | Concluído. Provisionado e validado em `us-east-2` |
 | 05 · Data Lake Bronze | Concluído. Provisionado e validado em `us-east-2` |
 | 06 · Glue Data Catalog e Crawlers | Concluído. Provisionado e validado em `us-east-2` |
-| 07 · Amazon Athena | Planejado |
+| 07 · Amazon Athena | Concluído. Provisionado e validado em `us-east-2` |
 | 08 · Glue ETL e Silver | Planejado |
 | 09 · Gold e indicadores | Planejado |
 | 10 · Incremental e orquestração | Planejado |
@@ -72,7 +72,7 @@ O bucket e o objeto continuam disponíveis. A estimativa do teste em Ohio é inf
 
 ## Pendências
 
-Registrar a cobrança efetiva dos LABs 01, 03, 04, 05 e 06 quando estiver disponível. A remoção de recursos e a abertura do LAB 07 dependem de autorização específica.
+Registrar a cobrança efetiva dos LABs 01, 03, 04, 05, 06 e 07 quando estiver disponível. A remoção de recursos e a abertura do LAB 08 dependem de autorização específica.
 
 ## Evidências do LAB 03
 
@@ -133,3 +133,24 @@ As tentativas de criação retornaram um erro de propagação do papel IAM e rej
 O crawler inferiu `int` para `payload.passenger_count` e `payload.speed_kmh`. O contrato declara `bigint` e `double`, respectivamente. A execução reportou 0,107833 DPU-hora no histórico do Glue. A estimativa prévia foi de US$ 0,15 considerando 2 DPUs e a duração mínima faturável. A cobrança efetiva está pendente. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-06)
 
 O Glue devolveu o nome da função em `get-crawler` e o estado `COMPLETED` em `list-crawls`. A CLI passou a aceitar essas representações e conferiu a coleta existente sem iniciá-la novamente. [Histórico do Glue](https://docs.aws.amazon.com/cli/latest/reference/glue/list-crawls.html)
+
+## Evidências do LAB 07
+
+| Estado | Evidência |
+| --- | --- |
+| Planejado | Escopo, critérios, custo e execução AWS aprovados. [Roteiro do LAB 07](labs/LAB_07.md) · [ADR 0005](decisions/0005-athena-bronze-experiment.md) |
+| Implementado localmente | Workgroup e banco Glue de exercício, geração das partições a partir do manifesto, oito instruções SQL idempotentes, validação de resultados, (EXPLAIN), CTAS Parquet e captura de métricas. |
+| Testado localmente | `make lab07-setup` e `pip check` concluídos. Os cinco testes do LAB 07 e os 71 anteriores passaram. O manifesto real foi reconciliado com sete registros, seis IDs e uma duplicata. |
+| Provisionado na AWS | STS confirmou a conta esperada com sessão temporária. O workgroup ficou habilitado em Athena engine v3, com limite de 10 MiB e destino obrigatório SSE-S3. O Glue registrou a tabela externa de exercício com uma partição e a tabela Parquet. |
+| Validado na AWS | As oito instruções da suíte retornaram sucesso. As consultas JSON/GZIP e Parquet retornaram as mesmas contagens e a mesma soma de velocidades. A análise por rota retornou três eventos únicos por operador, com médias de 36,000 e 22,667 km/h. O filtro por partição ausente retornou zero com zero bytes lidos. |
+| Concluído | O código conferiu o catálogo e a criptografia do arquivo CTAS. Os IDs de execução, planos e resultados ficam em `.certificates/lab07/`, fora do Git. |
+
+| Consulta | Bytes lidos | Tempo no engine | Tempo total |
+| --- | ---: | ---: | ---: |
+| Agregação JSON/GZIP | 736 | 680 ms | 826 ms |
+| Agregação Parquet | 350 | 566 ms | 712 ms |
+| CTAS Parquet | 736 | 873 ms | 989 ms |
+| Atividade por rota | 1.064 | 1.285 ms | 1.439 ms |
+| Filtro de partição ausente | 0 | 473 ms | 611 ms |
+
+O primeiro `EXPLAIN` omitiu as chaves no plano porque a projeção incluía apenas `event_id`. Projetar as chaves exibiu `arrival_date=2026-12-07` e `hour=02` como chaves de partição. A retomada confirmou os mesmos quatro IDs das instruções já validadas. O custo AWS estimado ficou abaixo de US$ 0,01 e a cobrança efetiva está pendente. Os tempos observados correspondem a um único ensaio de bancada. [Estimativa](AWS_COST_SECURITY.md#estimativa-lab-07)

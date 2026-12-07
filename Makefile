@@ -59,3 +59,10 @@ lab06-setup: lab05-setup
 
 lab06-test:
 	"$(VENV_PYTHON)" -m pytest tests/test_lab06.py
+
+.PHONY: lab07-setup lab07-test
+
+lab07-setup: lab06-setup
+
+lab07-test:
+	"$(VENV_PYTHON)" -m pytest tests/test_lab07.py
